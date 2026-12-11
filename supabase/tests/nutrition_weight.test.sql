@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(16);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000003', 't3@example.local'),
@@ -33,6 +33,8 @@ select is((select budget_hint_kcal from nutrition.progress where user_id = :u), 
 update core.targets set value = 1.0 where user_id = :u and key = 'target_rate_kg_per_week';
 select is((select budget_hint_kcal from nutrition.progress where user_id = :u), 350::numeric, 'behind by 0.3/wk -> ~350 kcal hint');
 select is((select code from nutrition.warnings where user_id = :u and priority = 1), 'pace_behind', 'pace_behind warning, priority 1');
+select is((select text from nutrition.warnings where user_id = :u and priority = 1),
+          'losing 0.7/wk vs 1.0 planned, budget probably ~350 too high', 'pace warning wording');
 
 update core.targets set value = 0.8 where user_id = :u and key = 'target_rate_kg_per_week';
 select is((select budget_hint_kcal from nutrition.progress where user_id = :u), null, 'gap 0.1 < 0.15 -> no hint');
@@ -53,6 +55,12 @@ select :f, ((current_date - 8 + g) + time '07:00') at time zone 'UTC', 80, 'chat
 select is((select rate_kg_wk from nutrition.progress where user_id = :f), null, 'fewer than 7 weigh-ins -> no rate');
 select is((select eta_weeks from nutrition.progress where user_id = :f), null, 'no rate -> no eta');
 select is((select text from nutrition.warnings where user_id = :f and code = 'no_weigh_in'), 'no weigh-in for 4 days', 'no weigh-in warning');
+
+-- gaining while target is to lose
+insert into core.targets (user_id, key, value, valid_from) values (:f, 'target_rate_kg_per_week', 0.5, current_date - 30);
+insert into nutrition.weigh_ins (user_id, measured_at, weight_kg, source)
+select :f, ((current_date - 20 + g) + time '06:00') at time zone 'UTC', 80 + 0.03 * g, 'chat' from generate_series(0, 20) g;
+select ok((select text from nutrition.warnings where user_id = :f and code = 'pace_behind') like 'gaining %', 'gaining is worded as gaining');
 
 select * from finish();
 rollback;
