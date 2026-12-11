@@ -39,6 +39,8 @@ Every module below follows the same layout: **what it's for**, **what I said**, 
 
 **For:** getting songs from my wishlist to "filmed cover" by finding and closing the gaps that block them.
 
+**Shaping:** the practice system is being reworked in [modules/drums.md](modules/drums.md). It has a few active skills across three categories, each with a done condition and a time limit. The proposal below is superseded.
+
 **What I said:**
 - A **wishlist of songs** I want to film covers of.
 - Songs have **bottlenecks**, e.g. "can't hold the speed of fill X", "can't keep up with ostinato Y".
