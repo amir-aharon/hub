@@ -1,14 +1,14 @@
-# Training (cut) v1 + shared core: Implementation Plan
+# Nutrition v1 (the cut) + shared core: Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build the first hub module (the cut) and the shared core it needs. Logging happens by chat in the Claude app plus a weight Shortcut. Viewing happens in an installable web app and a Scriptable widget.
 
-**Architecture:** Supabase Postgres holds a `core` schema (settings, versioned targets, date helpers) and a `training` schema (facts only). Every KPI is a SQL view. Three Supabase Edge Functions run server-side as the single owner: `mcp` (the Claude connector), `weigh` (the Shortcut) and `widget` (Scriptable). They read the views and never compute KPIs themselves. The Vite/React web app reads the same views through supabase-js under a magic-link session.
+**Architecture:** Supabase Postgres holds a `core` schema (settings, versioned targets, date helpers) and a `nutrition` schema (facts only). Every KPI is a SQL view. Three Supabase Edge Functions run server-side as the single owner: `mcp` (the Claude connector), `weigh` (the Shortcut) and `widget` (Scriptable). They read the views and never compute KPIs themselves. The Vite/React web app reads the same views through supabase-js under a magic-link session.
 
 **Tech Stack:** Supabase (Postgres 15+, Auth, Edge Functions/Deno), the Supabase CLI via `npx supabase`, pgTAP (`supabase test db`), the TypeScript MCP SDK (`npm:@modelcontextprotocol/sdk`, stateless Streamable HTTP), Vite + React + TypeScript + Tailwind + `vite-plugin-pwa`, Recharts, Vitest + Testing Library, Scriptable, Cloudflare Pages (`npx wrangler`).
 
-**Spec:** [docs/modules/training.md](../../modules/training.md) (context: [docs/core.md](../../core.md), [docs/working-on-a-module.md](../../working-on-a-module.md))
+**Spec:** [docs/modules/nutrition.md](../../modules/nutrition.md) (context: [docs/core.md](../../core.md), [docs/working-on-a-module.md](../../working-on-a-module.md))
 
 ## Global Constraints
 
@@ -42,17 +42,17 @@
 package.json                     root: workspaces ["web"], devDeps supabase, vitest
 vitest.config.ts                 root tests: tests/**
 .gitignore                       node_modules, dist, .env*, supabase/.temp, supabase/functions/.env.local
-supabase/config.toml             api schemas incl. core, training; verify_jwt=false for mcp/weigh/widget
+supabase/config.toml             api schemas incl. core, nutrition; verify_jwt=false for mcp/weigh/widget
 supabase/migrations/
   20261208000001_core.sql
-  20261208000002_training_tables.sql
-  20261208000003_training_day_views.sql
-  20261208000004_training_weight_views.sql
+  20261208000002_nutrition_tables.sql
+  20261208000003_nutrition_day_views.sql
+  20261208000004_nutrition_weight_views.sql
 supabase/seed.sql                4 weeks of realistic data relative to current date
 supabase/tests/
   core.test.sql
-  training_days.test.sql
-  training_weight.test.sql
+  nutrition_days.test.sql
+  nutrition_weight.test.sql
 supabase/functions/_shared/
   auth.ts                        token checks (pure)
   status.ts                      formatStatus (pure)
@@ -69,9 +69,9 @@ web/                             Vite app (Tasks 8–10)
   src/lib/supabase.ts, src/lib/format.ts
   src/ui/*                       UI kit
   src/app/{App.tsx,Login.tsx,Shell.tsx}
-  src/modules/training/{Today.tsx,Progress.tsx,Edit.tsx,queries.ts}
+  src/modules/nutrition/{Today.tsx,Progress.tsx,Edit.tsx,queries.ts}
 widget/hub-widget.js             Scriptable script
-docs/modules/training.md         gets setup, Shortcut and deploy sections
+docs/modules/nutrition.md         gets setup, Shortcut and deploy sections
 ```
 
 ---
@@ -81,7 +81,7 @@ docs/modules/training.md         gets setup, Shortcut and deploy sections
 **Files:**
 - Create: `package.json`, `vitest.config.ts`, `.gitignore`, `supabase/config.toml` (via `npx supabase init`, then edit), `supabase/migrations/20261208000001_core.sql`
 - Test: `supabase/tests/core.test.sql`
-- Modify: `docs/modules/training.md` (one line: cut_start_date lives in core.settings)
+- Modify: `docs/modules/nutrition.md` (one line: cut_start_date lives in core.settings)
 
 **Interfaces:**
 - Produces:
@@ -93,7 +93,7 @@ docs/modules/training.md         gets setup, Shortcut and deploy sections
   - `core.week_start(p_user uuid, p_day date) returns date`: the most recent day ≤ `p_day` whose dow = `week_starts_on` (default `'1'`)
   - Grants: `usage` on schema and `select, insert, update, delete` on tables to `authenticated` and `service_role`. `execute` on the functions. `config.toml` `[api] schemas` includes `core`.
 
-- [ ] **Step 1: Scaffold.** `npm init -y`, `npm i -D supabase vitest`, `npx supabase init`. Set `"workspaces": ["web"]` and scripts `"test:db": "supabase test db"`, `"test": "vitest run"`. Write `.gitignore`. Add `core, training` to `[api] schemas` and `extra_search_path`. Add `[functions.mcp] verify_jwt = false`, and the same for `weigh` and `widget`.
+- [ ] **Step 1: Scaffold.** `npm init -y`, `npm i -D supabase vitest`, `npx supabase init`. Set `"workspaces": ["web"]` and scripts `"test:db": "supabase test db"`, `"test": "vitest run"`. Write `.gitignore`. Add `core, nutrition` to `[api] schemas` and `extra_search_path`. Add `[functions.mcp] verify_jwt = false`, and the same for `weigh` and `widget`.
 - [ ] **Step 2: Write the failing test** `supabase/tests/core.test.sql` (pgTAP, `begin; create extension if not exists pgtap with schema extensions; select plan(7); … select * from finish(); rollback;`). Insert a user into `auth.users` (id `'00000000-0000-0000-0000-000000000001'`). Assertions:
   - `has_table('core','settings')`, `has_table('core','targets')`
   - With `timezone='Pacific/Kiritimati'` (UTC+14): `core.local_today(u) = (now() at time zone 'Pacific/Kiritimati')::date`. **(Review Focus 1)**
@@ -105,52 +105,52 @@ docs/modules/training.md         gets setup, Shortcut and deploy sections
 - [ ] **Step 5: Run it to make sure it passes.** `npx supabase db reset && npx supabase test db`. Expected: `core.test.sql .. ok`.
 - [ ] **Step 6: Commit.** `git add -A && git commit -m "feat(core): scaffold supabase project and core schema"`
 
-### Task 2: Training tables and day views
+### Task 2: Nutrition tables and day views
 
 **Files:**
-- Create: `supabase/migrations/20261208000002_training_tables.sql`, `supabase/migrations/20261208000003_training_day_views.sql`
-- Test: `supabase/tests/training_days.test.sql`
+- Create: `supabase/migrations/20261208000002_nutrition_tables.sql`, `supabase/migrations/20261208000003_nutrition_day_views.sql`
+- Test: `supabase/tests/nutrition_days.test.sql`
 
 **Interfaces:**
 - Consumes: `core.*` from Task 1.
 - Produces tables (all with the Global Constraints `user_id`/RLS, `id bigint identity`, `created_at`):
-  - `training.products(name text not null, aliases text[] not null default '{}', kcal_per_serving numeric not null, protein_g_per_serving numeric not null, active bool not null default true, unique(user_id, name))`
-  - `training.food_entries(eaten_on date not null, logged_at timestamptz not null default now(), description text not null, product_id bigint null references training.products, servings numeric not null default 1, kcal_low numeric not null, kcal_high numeric not null, protein_g numeric not null, kind text not null check (kind in ('product','estimate')), check (kcal_low <= kcal_high))`
-  - `training.weigh_ins(measured_at timestamptz not null default now(), weight_kg numeric not null check (weight_kg between 30 and 250), source text not null check (source in ('shortcut','chat','web')))`
-  - `training.day_tags(day date not null, status text not null check (status in ('deficit','even','surplus')), note text, unique(user_id, day))`
+  - `nutrition.products(name text not null, aliases text[] not null default '{}', kcal_per_serving numeric not null, protein_g_per_serving numeric not null, active bool not null default true, unique(user_id, name))`
+  - `nutrition.food_entries(eaten_on date not null, logged_at timestamptz not null default now(), description text not null, product_id bigint null references nutrition.products, servings numeric not null default 1, kcal_low numeric not null, kcal_high numeric not null, protein_g numeric not null, kind text not null check (kind in ('product','estimate')), check (kcal_low <= kcal_high))`
+  - `nutrition.weigh_ins(measured_at timestamptz not null default now(), weight_kg numeric not null check (weight_kg between 30 and 250), source text not null check (source in ('shortcut','chat','web')))`
+  - `nutrition.day_tags(day date not null, status text not null check (status in ('deficit','even','surplus')), note text, unique(user_id, day))`
 - Produces views (`security_invoker`):
-  - `training.daily_summary(user_id, day, kcal_low, kcal_mid, kcal_high, protein_g, budget, provisional_status, tag_status, status, confirmed)`. One row per day that has entries or a tag, up to `local_today`. `kcal_mid = (low+high)/2` summed. `budget = core.target_at(user_id,'kcal_budget_daily',day)`. `provisional_status` uses the threshold rule (null when there are no entries or no budget). `status = coalesce(tag_status, provisional_status)`. `confirmed = tag_status is not null`.
-  - `training.today(user_id, day, budget, kcal_low, kcal_mid, kcal_high, space_left, space_left_low, space_left_high, protein_g, protein_target)`. One row per user that has any `core.targets` row, even with no entries today (zeros). `space_left = budget - kcal_mid`, `space_left_low = budget - kcal_high`, `space_left_high = budget - kcal_low`.
-  - `training.week_balance(user_id, week_start, deficit, even, surplus, unconfirmed, balance)`. Grouped by `core.week_start`, counting `daily_summary.status`. `unconfirmed` counts rows with `confirmed = false and status is not null and day < local_today` (today is still in progress, so it isn't counted). `balance = deficit - surplus`.
-  - Grants and `config.toml` schemas now include `training`.
+  - `nutrition.daily_summary(user_id, day, kcal_low, kcal_mid, kcal_high, protein_g, budget, provisional_status, tag_status, status, confirmed)`. One row per day that has entries or a tag, up to `local_today`. `kcal_mid = (low+high)/2` summed. `budget = core.target_at(user_id,'kcal_budget_daily',day)`. `provisional_status` uses the threshold rule (null when there are no entries or no budget). `status = coalesce(tag_status, provisional_status)`. `confirmed = tag_status is not null`.
+  - `nutrition.today(user_id, day, budget, kcal_low, kcal_mid, kcal_high, space_left, space_left_low, space_left_high, protein_g, protein_target)`. One row per user that has any `core.targets` row, even with no entries today (zeros). `space_left = budget - kcal_mid`, `space_left_low = budget - kcal_high`, `space_left_high = budget - kcal_low`.
+  - `nutrition.week_balance(user_id, week_start, deficit, even, surplus, unconfirmed, balance)`. Grouped by `core.week_start`, counting `daily_summary.status`. `unconfirmed` counts rows with `confirmed = false and status is not null and day < local_today` (today is still in progress, so it isn't counted). `balance = deficit - surplus`.
+  - Grants and `config.toml` schemas now include `nutrition`.
 
-- [ ] **Step 1: Write the failing test** `training_days.test.sql` with user u, budget 2000 valid from `today-30`, protein 150. Assertions:
+- [ ] **Step 1: Write the failing test** `nutrition_days.test.sql` with user u, budget 2000 valid from `today-30`, protein 150. Assertions:
   - Product entry 2 × (kcal 120, protein 25) → `kcal_low = kcal_high = 240` is stored as inserted (the tables accept it). An entry with `kcal_low 900, kcal_high 700` raises `check_violation`.
   - Day `today-2` with estimates totalling mid 1850 → `provisional_status='deficit'`. Mid 1950 → `'even'`. Mid 2150 → `'surplus'` (three separate days).
   - Tag `today-2` as `surplus` → `status='surplus'`, `confirmed=true`, `provisional_status` unchanged.
   - A second insert for the same day with `on conflict (user_id, day) do update` → one row, new status. **(Review Focus 4)**
   - Budget changed to 1500 valid_from `today`: the `today-2` row still has `budget=2000` and the same provisional status. **(Review Focus 5)**
-  - `training.today` returns 1 row with `kcal_mid = 0` and `space_left = budget` when nothing is logged today.
+  - `nutrition.today` returns 1 row with `kcal_mid = 0` and `space_left = budget` when nothing is logged today.
   - `week_balance` for the current week: `balance = deficit - surplus`, and an untagged provisional day earlier this week counts in `unconfirmed`. Today's entries don't count in `unconfirmed`.
   - Weigh-in of `821` raises `check_violation`. **(Review Focus 2, DB layer)**
-- [ ] **Step 2: Run it to make sure it fails.** `npx supabase test db`. Expected: FAIL (`schema training does not exist`).
+- [ ] **Step 2: Run it to make sure it fails.** `npx supabase test db`. Expected: FAIL (`schema nutrition does not exist`).
 - [ ] **Step 3: Write both migrations** with the tables, RLS, grants and views above.
 - [ ] **Step 4: Run it to make sure it passes.** `npx supabase db reset && npx supabase test db`. Expected: both test files ok.
-- [ ] **Step 5: Commit.** `git commit -am "feat(training): tables and day views"` (add the new files first).
+- [ ] **Step 5: Commit.** `git commit -am "feat(nutrition): tables and day views"` (add the new files first).
 
 ### Task 3: Weight, progress and warnings views
 
 **Files:**
-- Create: `supabase/migrations/20261208000004_training_weight_views.sql`
-- Test: `supabase/tests/training_weight.test.sql`
+- Create: `supabase/migrations/20261208000004_nutrition_weight_views.sql`
+- Test: `supabase/tests/nutrition_weight.test.sql`
 
 **Interfaces:**
 - Consumes: Tasks 1–2.
 - Produces views (`security_invoker`):
-  - `training.weight_daily(user_id, day, weight_kg, avg_7d)`. `day` = local date of `measured_at`. `weight_kg` = the first weigh-in of that day. `avg_7d` = mean of `weight_kg` over days in `[day-6, day]`.
-  - `training.progress(user_id, latest_day, latest_weight, current_avg, rate_kg_wk, weigh_ins_14d, target_rate, goal_kg, eta_weeks, start_date, start_weight, budget_hint_kcal)`. One row per user with targets. All KPIs nullable.
-  - `training.pace_line(user_id, day, expected_kg)`
-  - `training.warnings(user_id, module text, priority int, code text, text text)`. `module='training'`. Lower `priority` = more important.
+  - `nutrition.weight_daily(user_id, day, weight_kg, avg_7d)`. `day` = local date of `measured_at`. `weight_kg` = the first weigh-in of that day. `avg_7d` = mean of `weight_kg` over days in `[day-6, day]`.
+  - `nutrition.progress(user_id, latest_day, latest_weight, current_avg, rate_kg_wk, weigh_ins_14d, target_rate, goal_kg, eta_weeks, start_date, start_weight, budget_hint_kcal)`. One row per user with targets. All KPIs nullable.
+  - `nutrition.pace_line(user_id, day, expected_kg)`
+  - `nutrition.warnings(user_id, module text, priority int, code text, text text)`. `module='nutrition'`. Lower `priority` = more important.
 - Definitions:
   - `current_avg` = `avg_7d` of the latest `weight_daily` row.
   - `rate_kg_wk` = `regr_slope(weight_kg, (day - date '2000-01-01'))*7` over days in `[today-13, today]`. Null if `weigh_ins_14d < 7`.
@@ -160,7 +160,7 @@ docs/modules/training.md         gets setup, Shortcut and deploy sections
   - `budget_hint_kcal`: computed only when the earliest weigh-in ≤ `today-13`. Let `r_now` = the rate over `[today-13, today]` and `r_prev` = the rate over `[today-20, today-7]` (each needs ≥ 7 days). If both `-r < target_rate - 0.15`: `round(((target_rate - (-r_now)) * 7700 / 7) / 50) * 50`. Otherwise null.
   - Warnings: `pace_behind` (priority 1) when `budget_hint_kcal` isn't null, with text `losing {-r_now:0.0}/wk vs {target:0.0} planned, budget probably ~{hint} too high`. `no_weigh_in` (priority 2) when `today - latest_day >= 3`, with text `no weigh-in for {n} days`. `unconfirmed` (priority 3) when the current week's `unconfirmed > 0`, with text `{n} day(s) to confirm` (`1 day` / `2 days`).
 
-- [ ] **Step 1: Write the failing test** `training_weight.test.sql`, using `generate_series` to insert one weigh-in per day for 21 days, descending exactly 0.1 kg/day from 85.0 at `today-20`. Goal 76, target rate 0.7, cut_start_date `today-20`. Assertions:
+- [ ] **Step 1: Write the failing test** `nutrition_weight.test.sql`, using `generate_series` to insert one weigh-in per day for 21 days, descending exactly 0.1 kg/day from 85.0 at `today-20`. Goal 76, target rate 0.7, cut_start_date `today-20`. Assertions:
   - `weight_daily` uses the first of two same-day weigh-ins.
   - `progress.rate_kg_wk` ≈ −0.7 (`abs(rate + 0.7) < 0.001`). `eta_weeks` ≈ `(current_avg - 76)/0.7`.
   - The same data at target rate 1.0: `budget_hint_kcal = 350` (`(1.0-0.7)*1100 = 330` → nearest 50 = `350`). The warning `pace_behind` is present with priority 1.
@@ -169,10 +169,10 @@ docs/modules/training.md         gets setup, Shortcut and deploy sections
   - No weigh-ins at all, but targets exist → `progress` returns 1 row with null KPIs and no error. **(Review Focus 3)**
   - Last weigh-in `today-4` → warning `no_weigh_in` with text `no weigh-in for 4 days`.
   - `pace_line`: rate 0.7 from `today-20`, changed to 0.35 valid_from `today-6`. The `expected_kg` on `today` = `start_weight - 13*0.1 - 7*0.05` (days `today-19..today-7` at 0.1/day, then `today-6..today` at 0.05/day).
-- [ ] **Step 2: Run it to make sure it fails.** `npx supabase test db`. Expected: FAIL (`relation training.progress does not exist`).
+- [ ] **Step 2: Run it to make sure it fails.** `npx supabase test db`. Expected: FAIL (`relation nutrition.progress does not exist`).
 - [ ] **Step 3: Write the migration.**
 - [ ] **Step 4: Run it to make sure it passes.** `npx supabase db reset && npx supabase test db`. Expected: all 3 files ok.
-- [ ] **Step 5: Commit.** `git commit -m "feat(training): weight, progress, pace and warning views"`
+- [ ] **Step 5: Commit.** `git commit -m "feat(nutrition): weight, progress, pace and warning views"`
 
 ### Task 4: Seed data
 
@@ -183,8 +183,8 @@ docs/modules/training.md         gets setup, Shortcut and deploy sections
 - Produces a local owner user `owner@example.local`, id `00000000-0000-0000-0000-0000000000aa`. This is the `OWNER_ID` used locally in Tasks 5–7.
 
 - [ ] **Step 1: Write `seed.sql`.** All dates are relative to `current_date`. Include: settings (`timezone='Asia/Jerusalem'` as a placeholder the user replaces at setup, `week_starts_on='0'`, `cut_start_date=current_date-27`), targets (goal 76, rate 0.6, budget 2000, protein 150), products (`shake` 160 kcal/30 g, `protein bar` 200/20 g with alias `bar`, `protein pudding` 140/20 g), 28 days of mixed product and estimate entries with realistic base-meal descriptions, ~22 weigh-ins with day-to-day noise trending −0.5 kg/wk and a 3-day gap, tags on about 60% of days, and 2 untagged days in the current week.
-- [ ] **Step 2: Verify.** `npx supabase db reset`, then run `docker exec -i $(docker ps -qf name=supabase_db) psql -U postgres -c "select * from training.progress; select * from training.warnings; select * from training.week_balance order by week_start desc limit 2;"`. Expected: a non-null `rate_kg_wk` near −0.5, an `eta_weeks` value, at least one `unconfirmed` warning, and plausible balances.
-- [ ] **Step 3: Commit.** `git add supabase/seed.sql && git commit -m "feat(training): realistic seed data"`
+- [ ] **Step 2: Verify.** `npx supabase db reset`, then run `docker exec -i $(docker ps -qf name=supabase_db) psql -U postgres -c "select * from nutrition.progress; select * from nutrition.warnings; select * from nutrition.week_balance order by week_start desc limit 2;"`. Expected: a non-null `rate_kg_wk` near −0.5, an `eta_weeks` value, at least one `unconfirmed` warning, and plausible balances.
+- [ ] **Step 3: Commit.** `git add supabase/seed.sql && git commit -m "feat(nutrition): realistic seed data"`
 
 ### Task 5: Shared function modules
 
@@ -206,7 +206,7 @@ docs/modules/training.md         gets setup, Shortcut and deploy sections
     ```
     Pure. The parts are joined with ` · `. Weight `82.1`. `avg 82.4`. The rate is `↓0.6/wk` when < 0, `↑0.2/wk` when > 0, and `need 7 weigh-ins for a rate` when null. The ETA is `~11 wks to 76` (rounded up), `at goal` when 0, and `not losing` when there's a rate but no ETA. The week is `week +3` / `week -1` / `week 0`. Unconfirmed reads `1 day to confirm` / `2 days to confirm` and is omitted when 0. Parts with null inputs are omitted. With no weight at all, it starts with `no weigh-ins yet`.
   - `db.ts`: `OWNER_ID: string` (from env `OWNER_ID`) and `db(): SupabaseClient` (service role, from env `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, via `npm:@supabase/supabase-js@2`).
-  - `queries.ts`: `getStatusInput(): Promise<StatusInput>` (reads `training.progress` and the current-week `training.week_balance`, filtered by `OWNER_ID`), `getWidgetPayload(): Promise<WidgetPayload>` where `WidgetPayload = StatusInput & { proteinG: number; proteinTarget: number | null; spaceLeft: number | null; topWarning: string | null; warnings: string[] }`. The top warning is the lowest `priority`.
+  - `queries.ts`: `getStatusInput(): Promise<StatusInput>` (reads `nutrition.progress` and the current-week `nutrition.week_balance`, filtered by `OWNER_ID`), `getWidgetPayload(): Promise<WidgetPayload>` where `WidgetPayload = StatusInput & { proteinG: number; proteinTarget: number | null; spaceLeft: number | null; topWarning: string | null; warnings: string[] }`. The top warning is the lowest `priority`.
 
 - [ ] **Step 1: Write the failing tests:**
   - `status.test.ts`: the full example (fields in `StatusInput` order) `{82.1, 82.4, -0.6, 10.2, 76, 3, 1}` → `"82.1 · avg 82.4 · ↓0.6/wk · ~11 wks to 76 · week +3 · 1 day to confirm"`. All nulls with 0 unconfirmed → `"no weigh-ins yet"` **(Review Focus 3)**. A rate of `0.1` with a null ETA → contains `"↑0.1/wk · not losing"`. 2 unconfirmed → ends with `"2 days to confirm"`. ETA 0 → contains `"at goal"`.
@@ -272,7 +272,7 @@ docs/modules/training.md         gets setup, Shortcut and deploy sections
 - [ ] **Step 2: Run it to make sure it fails.** With functions being served: `npx vitest run tests/integration/mcp.test.ts`. Expected: FAIL (404 for every call).
 - [ ] **Step 3: Implement** `index.ts` (path secret check + transport) and `tools.ts` (registration + handlers).
 - [ ] **Step 4: Run it to make sure it passes.** `npx supabase db reset`, then rerun. Expected: PASS. Also `npx @modelcontextprotocol/inspector`, pointed at the local URL, lists the tools.
-- [ ] **Step 5: Commit.** `git commit -m "feat(functions): MCP connector with training tools"`
+- [ ] **Step 5: Commit.** `git commit -m "feat(functions): MCP connector with nutrition tools"`
 
 ### Task 8: Web app shell, login and UI kit
 
@@ -284,7 +284,7 @@ docs/modules/training.md         gets setup, Shortcut and deploy sections
 - Produces:
   - `supabase` client from `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
   - UI kit: `Card({title?, children})`, `Stat({label, value, sub?, tone?: 'ok'|'warn'|'muted'})`, `Badge({tone, children})`, `Button`. Tailwind dark palette, mobile-first.
-  - `Shell` with bottom tabs `Today | Progress | Edit`, routed with `react-router-dom` at `/`, `/progress`, `/edit`. Module screens mount from `web/src/modules/training/*`.
+  - `Shell` with bottom tabs `Today | Progress | Edit`, routed with `react-router-dom` at `/`, `/progress`, `/edit`. Module screens mount from `web/src/modules/nutrition/*`.
   - `Login`: email input → `supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } })` → "check your email".
   - PWA: `vite-plugin-pwa` manifest (`name: "Hub"`, `display: "standalone"`, dark `theme_color`, 192/512 icons), so it installs on iPhone.
 
@@ -298,44 +298,44 @@ docs/modules/training.md         gets setup, Shortcut and deploy sections
 ### Task 9: Today and Progress screens
 
 **Files:**
-- Create: `web/src/modules/training/{queries.ts,Today.tsx,Progress.tsx}`, `web/src/lib/format.ts`
-- Test: `web/src/modules/training/Today.test.tsx`, `web/src/modules/training/Progress.test.tsx`
+- Create: `web/src/modules/nutrition/{queries.ts,Today.tsx,Progress.tsx}`, `web/src/lib/format.ts`
+- Test: `web/src/modules/nutrition/Today.test.tsx`, `web/src/modules/nutrition/Progress.test.tsx`
 
 **Interfaces:**
-- Consumes: the views (`training.today`, `training.week_balance`, `training.daily_summary`, `training.progress`, `training.weight_daily`, `training.pace_line`, `training.warnings`). The UI kit.
-- Produces: `queries.ts` hooks `useToday()`, `useWeek()` (current-week `daily_summary` rows + the `week_balance` row), `useProgress()`, `useWeightSeries()`, `usePaceLine()` and `useWarnings()`. Each returns `{ data, loading, error }` via supabase-js `.schema('training').from(view)`. RLS scopes the rows, so there's no user filter.
+- Consumes: the views (`nutrition.today`, `nutrition.week_balance`, `nutrition.daily_summary`, `nutrition.progress`, `nutrition.weight_daily`, `nutrition.pace_line`, `nutrition.warnings`). The UI kit.
+- Produces: `queries.ts` hooks `useToday()`, `useWeek()` (current-week `daily_summary` rows + the `week_balance` row), `useProgress()`, `useWeightSeries()`, `usePaceLine()` and `useWarnings()`. Each returns `{ data, loading, error }` via supabase-js `.schema('nutrition').from(view)`. RLS scopes the rows, so there's no user filter.
 
 - [ ] **Step 1: Write the failing tests** (mock `queries.ts`):
   - `Today`: with `today={budget:2000,kcal_low:900,kcal_mid:1000,kcal_high:1100,space_left:1000,space_left_low:900,space_left_high:1100,protein_g:96,protein_target:150}` → shows `1000` with `900–1100`, and `96 / 150 g`. The week strip renders 7 cells. A confirmed deficit day shows `deficit` without `~`, and an unconfirmed surplus day shows `~ surplus`. All warnings render as text.
   - `Progress`: with `progress` all null and an empty series → shows `no weigh-ins yet` and doesn't throw **(Review Focus 3)**. With `rate_kg_wk:-0.6, eta_weeks:10.2, goal_kg:76, current_avg:82.4` → shows `↓0.6/wk` and `~11 wks to 76`. With a rate but no ETA → shows `not losing`.
-- [ ] **Step 2: Run them to make sure they fail.** `npm -w web exec vitest run src/modules/training`. Expected: FAIL.
+- [ ] **Step 2: Run them to make sure they fail.** `npm -w web exec vitest run src/modules/nutrition`. Expected: FAIL.
 - [ ] **Step 3: Implement.**
   - **Today:** a big "space left" stat with its range, protein, the week strip (7 days from `week_start`, each cell showing the day initial and status, with `~` for provisional ones), the week balance with the unconfirmed count, and the warnings list, most important first.
   - **Progress:** current avg, rate and ETA stats. Then a Recharts `ComposedChart` with daily weight as dots, `avg_7d` as a line, `pace_line` as a dashed line and the goal as a reference line. Then the budget hint, if there is one. Rate/ETA wording lives in `format.ts`, using the same wording rules as `status.ts`.
 - [ ] **Step 4: Run them to make sure they pass, and check visually.** The tests pass. Then `npx supabase start` with the seed, `npm -w web run dev`, log in as the seed owner through the local Inbucket at `http://127.0.0.1:54324`, and check that both screens look right at 390 px wide.
-- [ ] **Step 5: Commit.** `git commit -m "feat(training): Today and Progress screens"`
+- [ ] **Step 5: Commit.** `git commit -m "feat(nutrition): Today and Progress screens"`
 
 ### Task 10: Edit screen (corrective)
 
 **Files:**
-- Create: `web/src/modules/training/Edit.tsx`
-- Test: `web/src/modules/training/Edit.test.tsx`
+- Create: `web/src/modules/nutrition/Edit.tsx`
+- Test: `web/src/modules/nutrition/Edit.test.tsx`
 
 **Interfaces:**
-- Consumes: the tables `training.food_entries`, `training.day_tags`, `training.products`, `training.weigh_ins` and `core.targets`/`core.settings` via supabase-js (RLS, no `user_id` sent).
+- Consumes: the tables `nutrition.food_entries`, `nutrition.day_tags`, `nutrition.products`, `nutrition.weigh_ins` and `core.targets`/`core.settings` via supabase-js (RLS, no `user_id` sent).
 - Produces: four sections. **Days:** the last 14 days from `daily_summary`, with a tap to set or clear the tag (upsert/delete on `day_tags`). **Food:** recent entries with editable description/kcal/protein and delete. **Products:** add, edit and deactivate. **Targets & settings:** the current value of each key, where saving inserts a new `core.targets` row valid from local today (or upserts the setting).
 
 - [ ] **Step 1: Write the failing test** (mock the supabase client): setting a tag calls `upsert` on `day_tags` with `{day, status}` and `onConflict: 'user_id,day'`, and no `user_id` key in the payload. Saving the budget calls `insert` on `core.targets` with `{key:'kcal_budget_daily', value:1900, valid_from:<local today>}`.
-- [ ] **Step 2: Run it to make sure it fails.** `npm -w web exec vitest run src/modules/training/Edit.test.tsx`. Expected: FAIL.
+- [ ] **Step 2: Run it to make sure it fails.** `npm -w web exec vitest run src/modules/nutrition/Edit.test.tsx`. Expected: FAIL.
 - [ ] **Step 3: Implement** `Edit.tsx`. Local today comes from `supabase.schema('core').rpc('local_today', { p_user: session.user.id })`, not the browser clock.
 - [ ] **Step 4: Run it to make sure it passes.** Then do a manual check against the seeded local stack: re-tag a day, and `Today` reflects it after a refresh.
-- [ ] **Step 5: Commit.** `git commit -m "feat(training): corrective Edit screen"`
+- [ ] **Step 5: Commit.** `git commit -m "feat(nutrition): corrective Edit screen"`
 
 ### Task 11: Scriptable widget and weight Shortcut
 
 **Files:**
 - Create: `widget/hub-widget.js`
-- Modify: `docs/modules/training.md` (add a section "Widget & Shortcut setup")
+- Modify: `docs/modules/nutrition.md` (add a section "Widget & Shortcut setup")
 
 **Interfaces:**
 - Consumes: `GET widget` and `POST weigh` from Task 6.
@@ -351,7 +351,7 @@ docs/modules/training.md         gets setup, Shortcut and deploy sections
 ### Task 12: Deploy and verify (needs the user for account steps)
 
 **Files:**
-- Modify: `docs/modules/training.md` (a "Deploy" section with the exact commands that were run, plus "What wasn't tested")
+- Modify: `docs/modules/nutrition.md` (a "Deploy" section with the exact commands that were run, plus "What wasn't tested")
 
 **Interfaces:**
 - Consumes: everything.
@@ -371,4 +371,4 @@ Steps marked **(user)** need the user's browser, phone or accounts. Ask them, an
   - The Shortcut shows the reply.
   - The widget renders on the home screen.
   - `hub.amiraharon.com` installs to the home screen and loads Today in under 5 s.
-- [ ] **Step 9:** Write the Deploy and "What wasn't tested" sections, then commit: `git commit -m "docs(training): deploy commands and verification notes"`.
+- [ ] **Step 9:** Write the Deploy and "What wasn't tested" sections, then commit: `git commit -m "docs(nutrition): deploy commands and verification notes"`.

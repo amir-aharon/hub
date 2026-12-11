@@ -4,7 +4,7 @@ Each module tracks one area of life. Most areas fit one of a few **shapes**, and
 
 | Shape | Meaning | Used by |
 |---|---|---|
-| Numbers over time + targets | A value logged often, shown as a trend against a target | training, nutrition |
+| Numbers over time + targets | A value logged often, shown as a trend against a target | nutrition (weight, intake) |
 | Weekly quota | "At least N sessions of X per week" | training (mobility, maybe running) |
 | Skill ladder | Items move through ordered stages toward "ready" | study, drums |
 | Time-boxed commitment | A decision with a start, an end, and reminders | habits & decisions |
@@ -17,32 +17,23 @@ Every module below follows the same layout: **what it's for**, **what I said**, 
 
 ## Training
 
-**For:** keeping strength during a cut, staying consistent with mobility, and enjoying running again.
+**For:** keeping strength during a cut, staying consistent with mobility, and enjoying running again. Body weight moved to [Nutrition](#nutrition).
 
 **What I said:**
-- Track **body weight** over time.
 - On a cut, make sure I'm **not losing reps** over time.
 - Hit **2 ankle flexibility sessions and 2 wrist flexibility sessions per week**.
 - Come back to **running, just for fun**. Not sure how to track it yet.
 
 **Open:**
-- Weight display: raw values or a smoothed trend (e.g. a 7-day average)?
 - "Not losing reps": per exercise against what baseline? What should happen when reps drop: a warning, or just a red cell?
 - Running: a weekly quota ("ran this week? y/n"), or minutes, or distance? It's "for fun", so a light touch is probably right.
 - Mobility: is "done" enough, or does any progression matter?
 
 ## Nutrition
 
-**For:** hitting my protein target.
+**For:** eating and weight. Right now that means executing the cut; later, whatever phase comes next.
 
-**What I said:**
-- Log **protein** by chat.
-- **Get shouted at** when I don't hit it.
-
-**Open:**
-- Target value (the original prompt said 140 g per day).
-- When does the shout happen (evening check? next morning?) and through which channel (see the core open questions)?
-- Anything besides protein (kcal, steps)? Only if I'd act on it.
+**Designed:** v1 (the cut): weight, daily intake estimated from plain words, protein, deficit/surplus days, ETA to goal. See [modules/nutrition.md](modules/nutrition.md).
 
 ## Drums
 

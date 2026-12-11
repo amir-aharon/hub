@@ -1,6 +1,8 @@
-# Training: the cut (v1)
+# Nutrition (v1: the cut)
 
 Status: design, not built. Last updated: 2026-12-08.
+
+v1 is built around the current cut, but the module is meant to outlast it: later phases (maintenance, a bulk) extend it rather than replace it. Workouts (reps, mobility, running) belong to the separate Training module.
 
 This is the first module, so building it also builds the shared core (connector, `core` schema, web app shell, UI kit). Everything about the core here follows [core.md](../core.md) except where this doc says otherwise.
 
@@ -63,7 +65,7 @@ Numbers over time + targets (weight, intake), plus a weekly count (day balance).
 - Planning meals ahead. Base meals can't be planned. **(decided)**
 - Rating meals as light / normal / heavy. Rejected in favor of free-text descriptions. **(decided)**
 - Push notifications of any kind. **(decided)**
-- Reps during the cut, the ankle/wrist mobility quota, running. These come later as additions to this module. **(call)**
+- Reps during the cut, the ankle/wrist mobility quota, running. These belong to the Training module (workouts), built later. **(decided)**
 - Importing past weights from Apple Health. **(call)**: start fresh, since the trend needs only about 2 weeks.
 
 ---
@@ -134,25 +136,25 @@ The estimates are rough, so the weight trend checks the budget. **(decided in pr
 - **Site hosting:** Cloudflare Pages, free, serving the static build at `hub.amiraharon.com`. **(call)** The subdomain is set up with a CNAME wherever the domain's DNS lives today. The builder finds out where that is.
 - **Stable addresses:** the connector, `weigh` and `widget` Edge Function URLs are on the Supabase project URL. These are what get saved into the Claude app, the Shortcut and the widget.
 
-### Data (schema `training`)
+### Data (schema `nutrition`)
 
 Record what happened, never derived numbers:
 
-- `training.products`: name, aliases (text[]), kcal_per_serving, protein_g_per_serving, active.
-- `training.food_entries`: eaten_on (local date), logged_at, description (my words), product_id (nullable), servings, kcal_low, kcal_high, protein_g, kind (`product` | `estimate`). For products, low = high.
-- `training.weigh_ins`: measured_at (timestamptz), weight_kg, source (`shortcut` | `chat` | `web`).
-- `training.day_tags`: day (local date, unique per user), status (`deficit` | `even` | `surplus`), note.
+- `nutrition.products`: name, aliases (text[]), kcal_per_serving, protein_g_per_serving, active.
+- `nutrition.food_entries`: eaten_on (local date), logged_at, description (my words), product_id (nullable), servings, kcal_low, kcal_high, protein_g, kind (`product` | `estimate`). For products, low = high.
+- `nutrition.weigh_ins`: measured_at (timestamptz), weight_kg, source (`shortcut` | `chat` | `web`).
+- `nutrition.day_tags`: day (local date, unique per user), status (`deficit` | `even` | `surplus`), note.
 
 Every table has `user_id default auth.uid()` and the "own rows" policy (core.md). The connector, Shortcut endpoint and widget endpoint run server-side with a fixed owner ID and must set `user_id` explicitly, because there's no `auth.uid()` there.
 
 ### KPIs (views, `security_invoker`)
 
-- `training.daily_summary`: per day: logged kcal low/mid/high, protein, provisional status, tag, final status, confirmed flag.
-- `training.today`: budget, logged mid, space left (and range), protein against the target.
-- `training.weight_trend`: per day: weight, 7-day average.
-- `training.progress`: current avg, observed rate, target rate, goal, ETA, budget-check hint.
-- `training.week_balance`: per week: deficit, even, surplus, unconfirmed counts, balance.
-- `training.warnings`: the active warnings (section 4), as rows of (module, priority, text). **(call)** It stays a module view for now, not a shared `core` nudge mechanism, but it uses columns a later `core` view can merge across modules. The dashboard shows all warnings. The widget shows the highest-priority one: pace behind > no weigh-in > unconfirmed days.
+- `nutrition.daily_summary`: per day: logged kcal low/mid/high, protein, provisional status, tag, final status, confirmed flag.
+- `nutrition.today`: budget, logged mid, space left (and range), protein against the target.
+- `nutrition.weight_trend`: per day: weight, 7-day average.
+- `nutrition.progress`: current avg, observed rate, target rate, goal, ETA, budget-check hint.
+- `nutrition.week_balance`: per week: deficit, even, surplus, unconfirmed counts, balance.
+- `nutrition.warnings`: the active warnings (section 4), as rows of (module, priority, text). **(call)** It stays a module view for now, not a shared `core` nudge mechanism, but it uses columns a later `core` view can merge across modules. The dashboard shows all warnings. The widget shows the highest-priority one: pace behind > no weigh-in > unconfirmed days.
 
 The web app, connector and widget all read these. Nothing recomputes KPIs.
 
@@ -185,7 +187,7 @@ Realistic sample data for about 4 weeks: products, mixed estimate and product en
 
 ### Left to the builder
 
-Repo layout beyond `web/src/modules/training`, the charting library, UI kit details, tool input validation details, Edge Function structure, deploy scripts (write the exact commands into this doc), how the Shortcut is distributed (an iCloud link or written steps).
+Repo layout beyond `web/src/modules/nutrition`, the charting library, UI kit details, tool input validation details, Edge Function structure, deploy scripts (write the exact commands into this doc), how the Shortcut is distributed (an iCloud link or written steps).
 
 ---
 
