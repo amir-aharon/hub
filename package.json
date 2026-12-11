@@ -9,11 +9,21 @@
     "db:reset": "supabase db reset",
     "functions:serve": "supabase functions serve --env-file supabase/functions/.env.local",
     "web:dev": "npm --prefix web run dev",
-    "web:build": "npm --prefix web run build"
+    "web:build": "npm --prefix web run build",
+    "deploy": "wrangler deploy",
+    "preview": "wrangler dev",
+    "test": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:db": "supabase test db",
+    "test:web": "npm --prefix web test"
   },
-  "type": "commonjs",
+  "type": "module",
   "devDependencies": {
-    "supabase": "^3.6.0"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "supabase": "^3.6.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1",
+    "zod": "^3.25.76"
   },
   "private": true
 }
