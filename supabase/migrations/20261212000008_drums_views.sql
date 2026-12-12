@@ -101,7 +101,7 @@ select s.user_id, s.id as skill_id, s.name, s.category, s.state, s.done_on,
        coalesce((
          select array_agg(so.title order by so.title)
          from drums.song_skills ss join drums.songs so on so.id = ss.song_id
-         where ss.skill_id = s.id
+         where ss.skill_id = s.id and s.state <> 'done'
            and exists (select 1 from drums.song_skills ss2 join drums.skills k2 on k2.id = ss2.skill_id
                        where ss2.song_id = so.id and k2.state <> 'done')
        ), '{}'::text[]) as unblocks,
