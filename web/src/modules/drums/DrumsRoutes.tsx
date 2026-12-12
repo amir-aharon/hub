@@ -3,10 +3,7 @@ import Home from './Home'
 import Skills from './Skills'
 import Songs from './Songs'
 import Year from './Year'
-
-function Placeholder({ title }: { title: string }) {
-  return <h1 className="text-xl font-semibold text-zinc-50">{title}</h1>
-}
+import Review from './Review'
 
 export default function DrumsRoutes() {
   return (
@@ -15,7 +12,7 @@ export default function DrumsRoutes() {
       <Route path="skills" element={<Skills />} />
       <Route path="songs" element={<Songs />} />
       <Route path="year" element={<Year />} />
-      <Route path="review" element={<Placeholder title="Review" />} />
+      <Route path="review" element={<Review />} />
       <Route path="*" element={<Navigate to="/drums" replace />} />
     </Routes>
   )
