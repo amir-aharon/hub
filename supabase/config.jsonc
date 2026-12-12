@@ -452,7 +452,8 @@
   "functions": {
     "mcp": { "verify_jwt": false },
     "weigh": { "verify_jwt": false },
-    "widget": { "verify_jwt": false }
+    "widget": { "verify_jwt": false },
+    "drums-widget": { "verify_jwt": false }
   },
 
   "edge_runtime": {

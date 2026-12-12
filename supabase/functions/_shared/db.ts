@@ -14,6 +14,7 @@ export function db(): SupabaseClient {
 }
 export const nut = () => db().schema("nutrition");
 export const core = () => db().schema("core");
+export const drm = () => db().schema("drums");
 
 export async function localToday(): Promise<string> {
   const { data, error } = await core().rpc("local_today", { p_user: OWNER_ID });
