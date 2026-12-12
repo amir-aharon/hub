@@ -2,7 +2,7 @@
 
 My personal hub for tracking progress in the parts of life that matter to me: training, nutrition, drumming, university, self-learning, habits and decisions, life experiments, and work.
 
-Chat is the main way in. I tell Claude what happened and it logs it. Dashboards are for looking, on iPhone, laptop, and a Scriptable widget.
+Chat is the main way in (drums v1 is logged in the site instead). I tell Claude what happened and it logs it. Dashboards are for looking, on iPhone, laptop, and a Scriptable widget.
 
 ## Docs
 
@@ -13,4 +13,5 @@ Chat is the main way in. I tell Claude what happened and it logs it. Dashboards 
 ## Status
 
 - **Nutrition** (v1, the cut): live at https://hub.amiraharon.com. See [docs/modules/nutrition.md](docs/modules/nutrition.md#running-it).
+- **Drums** (v1, the practice system): live at https://hub.amiraharon.com/drums. See [docs/modules/drums.md](docs/modules/drums.md#running-it).
 - Other modules: shaping.

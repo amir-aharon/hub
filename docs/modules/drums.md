@@ -1,6 +1,6 @@
 # Drums (v1: the practice system)
 
-Status: design, not built. Last updated: 2026-12-12.
+Status: v1 live since 2026-12-12.
 
 This module replaces the earlier song → gaps → sessions proposal in [modules.md](../modules.md#drums). The system is my own idea, checked against research in [research/2026-12-11-drums-practice-system.md](../research/2026-12-11-drums-practice-system.md).
 
@@ -224,3 +224,58 @@ Adapted from [working-on-a-module.md](../working-on-a-module.md), since logging 
 - Logging a session takes about 3 taps plus an optional note, from Home.
 - I can see whether I showed up for each category this month in under five seconds (widget).
 - After two weeks of real use, it has changed at least one decision, e.g. picking up a category whose row was empty, or picking a skill because it unblocks a song. If not, fix it or drop it.
+
+---
+
+## Running it
+
+### Where things live
+
+| What | Where |
+|---|---|
+| Web app | https://hub.amiraharon.com/drums (same site as nutrition; switch modules in the header) |
+| Database | Supabase project `hub` (ref `pnsgmaraqepkoizpsaeg`), schema `drums` |
+| Widget endpoint | `GET https://pnsgmaraqepkoizpsaeg.supabase.co/functions/v1/drums-widget`, header `x-hub-token: <WIDGET_TOKEN>` (same token as the nutrition widget) |
+| Widget script | [widget/drums-widget.js](../../widget/drums-widget.js): paste URL and token, run as a **medium** Scriptable widget |
+
+### Local development
+
+As in [nutrition.md](nutrition.md#local-development). The seed (`supabase/seed_drums.sql`) adds ~3 months of drums data for `owner@example.local`. That account has no password locally; set one with the admin API or use the email link (mail at http://127.0.0.1:54324).
+
+### Tests
+
+```
+npm run test:db            # pgTAP: drums rules and views (drums_rules, drums_views)
+npm run test:web           # screens: Home, LogSheet, Skills, Review, module navigation
+npm run test:integration   # includes drums-widget (needs functions:serve)
+npm test                   # unit, includes the widget scripts' links
+```
+
+### Deploy (exact commands used on 2026-12-12)
+
+```
+npx supabase link --project-ref pnsgmaraqepkoizpsaeg
+npx supabase db push --remote --yes                     # 5 drums migrations, never the seed
+# API: exposed schemas = public,graphql_public,core,nutrition,drums
+#   (Management API PATCH /v1/projects/pnsgmaraqepkoizpsaeg/postgrest, {"db_schema": "..."})
+npx supabase functions deploy drums-widget --remote=pnsgmaraqepkoizpsaeg --no-verify-jwt --yes
+npm --prefix web run build                              # uses web/.env.production (gitignored)
+npx wrangler pages deploy web/dist --project-name amiraharon-hub --branch main
+```
+
+No new secrets: `drums-widget` uses the existing `WIDGET_TOKEN` and `OWNER_ID`.
+
+### What wasn't tested
+
+- The drums screens on the real iPhone home-screen app (only tested locally in jsdom, and by the user in a desktop browser).
+- The drums Scriptable widget on a real iPhone. The endpoint was checked live: 401 on a bad token, empty rows and "pick your first skills" with no data.
+- The monthly review with real dates crossing a month end (tested with shifted dates in the database).
+- The nutrition widget's new link (`/nutrition`) on the phone: the Scriptable script there must be updated by hand.
+
+### Small known issues (deferred)
+
+- The database accepts a future-dated session; only the date picker prevents it.
+- A late review still shows the past weekend's dates.
+- Picking first skills in the last 7 days of a month makes the review due at once.
+- Undoing "done" drops exploring sessions logged meanwhile from the explored lists.
+- Saving a song's skills is two requests; a failure in between leaves the song with no skills.
