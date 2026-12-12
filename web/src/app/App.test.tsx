@@ -34,11 +34,14 @@ function renderApp() {
 describe('App', () => {
   beforeEach(() => getSession.mockReset())
 
-  it('shows the magic-link login without a session', async () => {
+  it('shows password login without a session, with the email link as fallback', async () => {
     getSession.mockResolvedValue({ data: { session: null } })
     renderApp()
     expect(await screen.findByLabelText('Email')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Send magic link' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Password')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+    screen.getByRole('button', { name: 'Email me a sign-in link instead' }).click()
+    expect(await screen.findByRole('button', { name: 'Send magic link' })).toBeInTheDocument()
   })
 
   it('shows the Today, Progress and Edit tabs with a session', async () => {

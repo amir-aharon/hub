@@ -5,6 +5,7 @@ import { core, nutrition, supabase } from '../../lib/supabase'
 import { Badge, Button, Card, Empty, ErrorNote, Input, Loading } from '../../ui'
 import type { Tone } from '../../ui'
 import { addDays, formatDayStatus, int, kg, num, shortDate, weekdayShort } from '../../lib/format'
+import { AccountSection } from '../../app/Account'
 import { check, fetchLocalToday, useQuery, type DailySummaryRow, type Status } from './queries'
 
 const STATUSES: Status[] = ['deficit', 'even', 'surplus']
@@ -28,6 +29,7 @@ export default function Edit() {
           <SettingsSection />
         </>
       ) : null}
+      <AccountSection />
       <div className="pt-2 text-center">
         <Button variant="ghost" size="sm" onClick={() => supabase.auth.signOut()}>
           Sign out
