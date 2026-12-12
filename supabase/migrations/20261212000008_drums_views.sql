@@ -89,6 +89,12 @@ select d.user_id, d.day, c.category,
        ) as hit
 from d cross join c;
 
+-- Hit or miss per local day across all categories (the Year grid): 365 rows.
+create view drums.practice_days with (security_invoker = true) as
+select user_id, day, bool_or(hit) as hit
+from drums.category_days
+group by user_id, day;
+
 -- The whole pool, with hints for picking.
 create view drums.pool with (security_invoker = true) as
 select s.user_id, s.id as skill_id, s.name, s.category, s.state, s.done_on,
@@ -142,5 +148,5 @@ left join drums.cycle_skills cs on cs.cycle_id = c.id
 left join drums.skills k on k.id = cs.skill_id
 group by c.user_id, c.id;
 
-grant select on drums.open_cycle, drums.active_skills, drums.category_days, drums.pool,
+grant select on drums.open_cycle, drums.active_skills, drums.category_days, drums.practice_days, drums.pool,
   drums.song_status, drums.cycle_summary to authenticated, service_role;
