@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 
 const getSession = vi.fn()
@@ -20,19 +21,23 @@ vi.mock('../lib/supabase', () => ({
 vi.mock('../modules/nutrition/Today', () => ({ default: () => <div>today screen</div> }))
 vi.mock('../modules/nutrition/Edit', () => ({ default: () => <div>edit screen</div> }))
 vi.mock('../modules/nutrition/Progress', () => ({ default: () => <div>progress screen</div> }))
+vi.mock('../modules/drums/DrumsRoutes', () => ({ default: () => <div>drums screen</div> }))
 
 import App from './App'
 
-function renderApp() {
+function renderApp(path = '/') {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <App />
     </MemoryRouter>,
   )
 }
 
 describe('App', () => {
-  beforeEach(() => getSession.mockReset())
+  beforeEach(() => {
+    getSession.mockReset()
+    localStorage.clear()
+  })
 
   it('shows password login without a session, with the email link as fallback', async () => {
     getSession.mockResolvedValue({ data: { session: null } })
@@ -52,5 +57,36 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument()
     expect(screen.getByText('today screen')).toBeInTheDocument()
     expect(screen.queryByLabelText('Email')).not.toBeInTheDocument()
+  })
+
+  describe('module navigation', () => {
+    const signedIn = () => getSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } })
+
+    it('/ opens the last used module', async () => {
+      signedIn()
+      localStorage.setItem('hub.lastModule', 'drums')
+      renderApp('/')
+      expect(await screen.findByText('drums screen')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Year' })).toBeInTheDocument()
+    })
+
+    it('/progress redirects to /nutrition/progress', async () => {
+      signedIn()
+      renderApp('/progress')
+      expect(await screen.findByText('progress screen')).toBeInTheDocument()
+    })
+
+    it('the switcher changes module, tab bar, and remembers it', async () => {
+      signedIn()
+      const user = userEvent.setup()
+      renderApp('/nutrition')
+      expect(await screen.findByText('today screen')).toBeInTheDocument()
+      await user.click(screen.getByRole('tab', { name: 'Drums' }))
+      expect(await screen.findByText('drums screen')).toBeInTheDocument()
+      expect(screen.getByRole('tab', { name: 'Drums' })).toHaveAttribute('aria-selected', 'true')
+      expect(screen.queryByRole('link', { name: 'Progress' })).not.toBeInTheDocument()
+      expect(localStorage.getItem('hub.lastModule')).toBe('drums')
+    })
   })
 })
