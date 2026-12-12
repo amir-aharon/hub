@@ -1,6 +1,6 @@
 # Nutrition (v1: the cut)
 
-Status: design, not built. Last updated: 2026-12-08.
+Status: v1 live (2026-12-11), waiting for first-run setup. Last updated: 2026-12-11.
 
 v1 is built around the current cut, but the module is meant to outlast it: later phases (maintenance, a bulk) extend it rather than replace it. Workouts (reps, mobility, running) belong to the separate Training module.
 
@@ -107,7 +107,7 @@ The estimates are rough, so the weight trend checks the budget. **(decided in pr
 
 `goal_weight_kg`, `target_rate_kg_per_week`, `kcal_budget_daily`, `protein_g_daily`. I set them by chat or in the web app. The values come from me at setup. The original prompt said protein 140 g. The mockups above use example numbers.
 
-**(call)** Cut start: `cut_start_date` in `core.targets`. The start weight is the 7-day average on that date. The goal-pace line runs from there at the target rate. If the rate changes later, the line bends at that date instead of restarting, so being behind pace can't disappear when a target changes.
+**(call)** Cut start: `cut_start_date`, stored in `core.settings` (it's a date, not a versioned number). The start weight is the 7-day average on that date. The goal-pace line runs from there at the target rate. If the rate changes later, the line bends at that date instead of restarting, so being behind pace can't disappear when a target changes.
 
 **(call)** Settings in `core`: `timezone` (all "days" are local days in it) and `week_starts_on`. I set both at setup.
 
@@ -198,3 +198,67 @@ From [working-on-a-module.md](../working-on-a-module.md):
 - Logging weight or food takes one chat sentence, and weight also works from the existing widget.
 - I can see the cut's state on my phone in under five seconds (widget).
 - After two weeks of real use, it has changed at least one decision, e.g. what I ate for dinner because of the space left. If not, fix it or drop it.
+
+---
+
+## Running it
+
+### Where things live
+
+| What | Where |
+|---|---|
+| Web app | https://hub.amiraharon.com (Cloudflare Pages project `amiraharon-hub`, also https://amiraharon-hub.pages.dev) |
+| Database + functions | Supabase project `hub`, ref `pnsgmaraqepkoizpsaeg`, region eu-north-1, free plan |
+| Connector | `https://pnsgmaraqepkoizpsaeg.supabase.co/functions/v1/mcp/<CONNECTOR_SECRET>` |
+| Weight endpoint | `POST …/functions/v1/weigh`, header `x-hub-token: <WEIGH_TOKEN>`, body `{"weight": 82.1}` |
+| Widget endpoint | `GET …/functions/v1/widget`, header `x-hub-token: <WIDGET_TOKEN>` |
+| Secrets | `~/hub-secrets.env` on the laptop (never in git). Phone setup steps with the real values: `~/hub-setup.txt` |
+
+Sign-ups are disabled: only the owner account exists. Supabase's built-in email sends only ~2 login emails per hour; if it says "rate limit exceeded", wait or ask Claude to generate a one-time login link with the admin API.
+
+### Local development
+
+```
+npm install && npm --prefix web install
+npx supabase start                 # local stack + seed (owner@example.local)
+cp supabase/functions/.env.local.example supabase/functions/.env.local
+npm run functions:serve            # in its own terminal
+cp web/.env.example web/.env       # put the local anon key from `npx supabase status`
+npm run web:dev                    # http://localhost:5173, login mail at http://127.0.0.1:54324
+```
+
+### Tests
+
+```
+npm run test:db            # pgTAP: views and KPI math (local stack)
+npm test                   # unit: status line, validation, tokens
+npm run test:integration   # connector + endpoints (needs functions:serve; run `npx supabase db reset` first)
+npm run test:web           # web screens (mocked data)
+```
+
+### Deploy (exact commands used on 2026-12-11)
+
+```
+npx supabase login && npx wrangler login
+npx supabase link --project-ref pnsgmaraqepkoizpsaeg
+npx supabase db push --remote --yes                       # migrations only, never the seed
+# API: exposed schemas = public,graphql_public,core,nutrition (Management API PATCH /v1/projects/<ref>/postgrest)
+# Auth: site_url https://hub.amiraharon.com, redirect allow-list incl. pages.dev, disable_signup = true (PATCH /v1/projects/<ref>/config/auth)
+npx supabase secrets set --remote=pnsgmaraqepkoizpsaeg --env-file ~/hub-secrets.env --yes
+npx supabase functions deploy mcp weigh widget --remote=pnsgmaraqepkoizpsaeg --no-verify-jwt --yes
+npm --prefix web run build                                # uses web/.env.production (gitignored)
+npx wrangler pages deploy web/dist --project-name amiraharon-hub --branch main
+# Domain: Pages custom domain hub.amiraharon.com + DNS CNAME hub -> amiraharon-hub.pages.dev (proxied)
+```
+
+Do **not** run `supabase config push`: the local config has localhost auth URLs and would overwrite production.
+
+To redeploy after a change: `db push` (if migrations changed), `functions deploy` (if functions changed), build + `pages deploy` (if web changed).
+
+### What wasn't tested
+
+- The Claude app actually using the connector (only tested with an MCP client and raw JSON-RPC). Whether Claude estimates base meals well enough is the real test: watch it for the first week.
+- The weight Shortcut and the Scriptable widget on a real iPhone.
+- The web app installed to the iPhone home screen (PWA), and login on the phone.
+- The budget hint and pace warning with real data (tested only with synthetic weigh-ins).
+- Several days in a row around midnight in your real timezone.

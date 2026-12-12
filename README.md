@@ -12,4 +12,5 @@ Chat is the main way in. I tell Claude what happened and it logs it. Dashboards 
 
 ## Status
 
-Shaping. No code yet.
+- **Nutrition** (v1, the cut): live at https://hub.amiraharon.com. See [docs/modules/nutrition.md](docs/modules/nutrition.md#running-it).
+- Other modules: shaping.
