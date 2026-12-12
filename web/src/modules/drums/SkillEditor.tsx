@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Button, ErrorNote, Input, Loading } from '../../ui'
 import { CATEGORIES, STATE_LABEL, type Category } from './labels'
 import { Chip, FieldLabel, Sheet } from './parts'
-import { addSkill, fetchSkill, friendly, markDone, saveSteps, setSkillState, updateSkill, type SkillDetail } from './queries'
+import { addSkill, fetchSkill, friendly, markDone, saveSkill, setSkillState, type SkillDetail } from './queries'
 
 type DraftStep = { key: string; id?: number; title: string }
 
@@ -38,7 +38,7 @@ export function SkillEditor({ skillId, onClose, onSaved }: {
       .finally(() => setLoading(false))
   }, [skillId])
 
-  const categoryLocked = skill?.state === 'in_progress'
+  const categoryLocked = skill?.in_cycle === true
   const canSave = name.trim() !== '' && category !== null && steps.every((s) => s.title.trim() !== '') && !saving
 
   function move(i: number, d: -1 | 1) {
@@ -63,8 +63,11 @@ export function SkillEditor({ skillId, onClose, onSaved }: {
       if (skillId === null) {
         await addSkill({ name, category, steps: steps.map((s) => s.title.trim()) })
       } else {
-        await updateSkill(skillId, { name, ...(categoryLocked ? {} : { category }) })
-        await saveSteps(skillId, steps.map((s) => (s.id ? { id: s.id, title: s.title.trim() } : { title: s.title.trim() })))
+        await saveSkill(skillId, {
+          name: name.trim(),
+          category,
+          steps: steps.map((s) => (s.id ? { id: s.id, title: s.title.trim() } : { title: s.title.trim() })),
+        })
       }
       onSaved()
       onClose()
@@ -106,7 +109,7 @@ export function SkillEditor({ skillId, onClose, onSaved }: {
               </Chip>
             ))}
           </div>
-          {categoryLocked && <p className="mt-1 text-xs text-zinc-500">Category can't change while the skill is in progress.</p>}
+          {categoryLocked && <p className="mt-1 text-xs text-zinc-500">Category is fixed once a skill has been in a month.</p>}
 
           <FieldLabel>Steps (the last one is "good enough")</FieldLabel>
           <ol className="space-y-1.5">

@@ -41,7 +41,7 @@ function line(w, text, size, color, bold = false) {
 const w = new ListWidget();
 w.backgroundColor = BG;
 w.setPadding(12, 14, 12, 14);
-w.url = "https://hub.amiraharon.com";
+w.url = "https://hub.amiraharon.com/nutrition";
 
 try {
   const d = await load();

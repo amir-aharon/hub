@@ -5,8 +5,7 @@ import { pooled } from './testData'
 
 const hooks = vi.hoisted(() => ({
   fetchSkill: vi.fn(),
-  saveSteps: vi.fn(),
-  updateSkill: vi.fn(),
+  saveSkill: vi.fn(),
   addSkill: vi.fn(),
 }))
 vi.mock('./queries', async (orig) => ({ ...(await orig<typeof import('./queries')>()), ...hooks }))
@@ -19,34 +18,52 @@ describe('SkillEditor', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     hooks.fetchSkill.mockResolvedValue({
-      id: 5, name: 'Triplets', category: 'coordination', state: 'in_progress',
+      id: 5, name: 'Triplets', category: 'coordination', state: 'in_progress', in_cycle: true,
       steps: [{ id: 11, position: 1, title: 'snare' }, { id: 12, position: 2, title: 'accent' }],
     })
-    hooks.updateSkill.mockResolvedValue(undefined)
   })
 
   it('shows the refusal when a used step is removed', async () => {
     const user = userEvent.setup()
-    hooks.saveSteps.mockRejectedValue(new Error('drums: step has sessions; rename or move it instead'))
+    hooks.saveSkill.mockRejectedValue(new Error('drums: step has sessions; rename or move it instead'))
     render(<SkillEditor skillId={5} onClose={() => {}} onSaved={() => {}} />)
     await screen.findByDisplayValue('snare')
     await user.click(screen.getAllByRole('button', { name: 'Remove step' })[0])
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Step has sessions; rename or move it instead')).toBeInTheDocument()
-    expect(hooks.saveSteps).toHaveBeenCalledWith(5, [{ id: 12, title: 'accent' }])
+    expect(hooks.saveSkill).toHaveBeenCalledWith(5, { name: 'Triplets', category: 'coordination', steps: [{ id: 12, title: 'accent' }] })
   })
 
   it('inserting a step keeps existing step ids', async () => {
     const user = userEvent.setup()
-    hooks.saveSteps.mockResolvedValue(undefined)
+    hooks.saveSkill.mockResolvedValue(undefined)
     render(<SkillEditor skillId={5} onClose={() => {}} onSaved={() => {}} />)
     await screen.findByDisplayValue('snare')
     await user.click(screen.getAllByRole('button', { name: 'Insert step below' })[0])
     await user.type(screen.getByLabelText('Step 2'), 'between')
     await user.click(screen.getByRole('button', { name: 'Save' }))
-    expect(hooks.saveSteps).toHaveBeenCalledWith(5, [
+    expect(hooks.saveSkill).toHaveBeenCalledWith(5, { name: 'Triplets', category: 'coordination', steps: [
       { id: 11, title: 'snare' }, { title: 'between' }, { id: 12, title: 'accent' },
-    ])
+    ] })
+  })
+
+  it('locks the category of a done skill that has been in a month', async () => {
+    hooks.fetchSkill.mockResolvedValue({
+      id: 6, name: 'Singles', category: 'technique', state: 'done', in_cycle: true,
+      steps: [{ id: 21, position: 1, title: 'one' }],
+    })
+    render(<SkillEditor skillId={6} onClose={() => {}} onSaved={() => {}} />)
+    await screen.findByDisplayValue('one')
+    expect(screen.getByRole('button', { name: 'Coordination' })).toBeDisabled()
+  })
+
+  it('lets a never-picked backlog skill change category', async () => {
+    hooks.fetchSkill.mockResolvedValue({
+      id: 7, name: 'Idea', category: 'technique', state: 'backlog', in_cycle: false, steps: [],
+    })
+    render(<SkillEditor skillId={7} onClose={() => {}} onSaved={() => {}} />)
+    await screen.findByDisplayValue('Idea')
+    expect(screen.getByRole('button', { name: 'Coordination' })).toBeEnabled()
   })
 
   it('locks the category while in progress', async () => {

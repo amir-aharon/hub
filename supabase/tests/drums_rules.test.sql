@@ -167,5 +167,55 @@ select lives_ok(
 select is((select label_month from drums.cycles where user_id = :u2),
   date_trunc('month', core.local_today(:u2))::date, 'first start_cycle labels the current month');
 
+
+-- Review fixes: user u3 with one skill per category in an open cycle
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000053', 'd5@example.local');
+\set u3 '''00000000-0000-0000-0000-000000000053'''
+insert into core.settings (user_id, key, value) values (:u3, 'timezone', 'UTC');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000053","role":"authenticated"}', true);
+insert into drums.skills (user_id, name, category, state) values
+  (:u3, 'f_t', 'technique', 'in_progress'), (:u3, 'f_c', 'coordination', 'in_progress'),
+  (:u3, 'f_f', 'time_feel', 'in_progress'), (:u3, 'f_b', 'technique', 'backlog');
+insert into drums.skill_steps (user_id, skill_id, position, title)
+select :u3, s.id, p, 'step ' || p from drums.skills s cross join generate_series(1, 2) p where s.user_id = :u3;
+insert into drums.cycles (user_id, label_month, started_on)
+values (:u3, date_trunc('month', core.local_today(:u3))::date, core.local_today(:u3) - 5);
+insert into drums.cycle_skills (user_id, cycle_id, skill_id)
+select :u3, c.id, s.id from drums.cycles c, drums.skills s
+where c.user_id = :u3 and s.user_id = :u3 and s.name in ('f_t', 'f_c', 'f_f');
+insert into drums.sessions (user_id, played_on, skill_id, step_id, minutes)
+select :u3, core.local_today(:u3), s.id, st.id, 20
+from drums.skills s join drums.skill_steps st on st.skill_id = s.id and st.position = 2
+where s.user_id = :u3 and s.name = 'f_t';
+select drums.mark_done((select id from drums.skills where user_id = :u3 and name = 'f_t'));
+select is(drums.session_kind(:u3, (select id from drums.skills where user_id = :u3 and name = 'f_t'), core.local_today(:u3)),
+  'active', 'the session logged on the day a skill is marked done stays active');
+select is((select explored_count from drums.pool where name = 'f_t' and user_id = :u3), 0,
+  'the finishing session is not counted as exploring');
+select is(drums.session_kind(:u3, (select id from drums.skills where user_id = :u3 and name = 'f_b'), core.local_today(:u3)),
+  'exploring', 'other skills of the category open for exploring on the done day');
+
+select throws_ok(
+  format('update drums.skills set category = %L where user_id = %L and name = %L', 'coordination', :u3, 'f_t'),
+  'P0001', 'drums: category is fixed once a skill has been in a month', 'category of a skill that has been in a cycle cannot change');
+select lives_ok(
+  format('update drums.skills set category = %L where user_id = %L and name = %L', 'time_feel', :u3, 'f_b'),
+  'category of a never-picked backlog skill can change');
+
+select throws_ok(
+  format('select drums.save_skill(%s, %L, %L, %L::jsonb)',
+         (select id from drums.skills where user_id = :u3 and name = 'f_t'), 'renamed', 'technique',
+         jsonb_build_array(jsonb_build_object('title', 'only'))),
+  'P0001', 'drums: step has sessions; rename or move it instead', 'save_skill refuses removing a used step');
+select is((select count(*)::int from drums.skills where user_id = :u3 and name = 'renamed'), 0,
+  'a refused save_skill leaves the name unchanged');
+select lives_ok(
+  format('select drums.save_skill(%s, %L, %L, %L::jsonb)',
+         (select id from drums.skills where user_id = :u3 and name = 'f_b'), 'f_b2', 'technique',
+         jsonb_build_array(jsonb_build_object('title', 'a'), jsonb_build_object('title', 'b'))),
+  'save_skill renames and replaces steps together');
+select is((select count(*)::int from drums.skill_steps st join drums.skills s on s.id = st.skill_id
+           where s.user_id = :u3 and s.name = 'f_b2'), 2, 'save_skill saved the steps');
+
 select * from finish();
 rollback;

@@ -79,7 +79,8 @@ export type CycleSummary = {
 
 export type Step = { id: number; position: number; title: string }
 
-export type SkillDetail = { id: number; name: string; category: Category; state: SkillState; steps: Step[] }
+/** in_cycle: the skill has been in a month, so its category is fixed. */
+export type SkillDetail = { id: number; name: string; category: Category; state: SkillState; in_cycle: boolean; steps: Step[] }
 
 export type DaySession = {
   id: number
@@ -131,10 +132,11 @@ export function useCycleSummaries() {
 
 export async function fetchSkill(id: number): Promise<SkillDetail | null> {
   const row = check(await drums().from('skills')
-    .select('id,name,category,state,steps:skill_steps(id,position,title)')
-    .eq('id', id).maybeSingle()) as (Omit<SkillDetail, 'steps'> & { steps: Step[] }) | null
+    .select('id,name,category,state,steps:skill_steps(id,position,title),cycles:cycle_skills(id)')
+    .eq('id', id).maybeSingle()) as (Omit<SkillDetail, 'steps' | 'in_cycle'> & { steps: Step[]; cycles: { id: number }[] }) | null
   if (!row) return null
-  return { ...row, steps: [...row.steps].sort((a, b) => a.position - b.position) }
+  const { cycles, ...rest } = row
+  return { ...rest, in_cycle: cycles.length > 0, steps: [...row.steps].sort((a, b) => a.position - b.position) }
 }
 
 export function useSkill(id: number | null) {
@@ -192,8 +194,12 @@ export async function addSkill(input: { name: string; category: Category; steps:
   return row.id
 }
 
-export async function updateSkill(id: number, patch: { name?: string; category?: Category }): Promise<void> {
-  check(await drums().from('skills').update({ ...patch, ...(patch.name ? { name: patch.name.trim() } : {}) }).eq('id', id))
+/** Name, category and steps in one transaction (drums.save_skill): all or nothing. */
+export async function saveSkill(
+  id: number,
+  input: { name: string; category: Category; steps: { id?: number; title: string }[] },
+): Promise<void> {
+  check(await drums().rpc('save_skill', { p_skill: id, p_name: input.name.trim(), p_category: input.category, p_steps: input.steps }))
 }
 
 export async function setSkillState(id: number, state: 'backlog' | 'passed_on'): Promise<void> {
