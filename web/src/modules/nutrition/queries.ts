@@ -1,7 +1,7 @@
 // Read hooks over the nutrition views. RLS scopes every row to the signed-in user,
 // so no user filter is sent. Views are the contract (plan Tasks 1–3 "Interfaces").
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { core, nutrition, supabase } from '../../lib/supabase'
+import { core, nutrition } from '../../lib/supabase'
+import { check, useQuery, userId } from '../../lib/query'
 import { addDays } from '../../lib/format'
 
 // ---- row types (numeric columns may arrive as number or string; format.num() handles both) ----
@@ -62,73 +62,9 @@ export type WeightDailyRow = { day: string; weight_kg: Num; avg_7d: Num }
 export type PaceRow = { day: string; expected_kg: Num }
 export type WarningRow = { module: string; priority: number; code: string; text: string }
 
-// ---- generic loader ----
-
-export type QueryState<T> = { data: T | null; loading: boolean; error: string | null; reload: () => void }
-
-/** Runs `fn` on mount, on reload(), and when the app comes back to the foreground. */
-export function useQuery<T>(fn: () => Promise<T>, deps: unknown[] = []): QueryState<T> {
-  const [data, setData] = useState<T | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const fnRef = useRef(fn)
-  fnRef.current = fn
-
-  const load = useCallback(() => {
-    let cancelled = false
-    setLoading(true)
-    fnRef
-      .current()
-      .then((d) => {
-        if (!cancelled) {
-          setData(d)
-          setError(null)
-        }
-      })
-      .catch((e: unknown) => {
-        if (!cancelled) setError(e instanceof Error ? e.message : String(e))
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, deps)
-
-  useEffect(() => {
-    const cancel = load()
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') load()
-    }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => {
-      cancel()
-      document.removeEventListener('visibilitychange', onVisible)
-    }
-  }, [load])
-
-  return { data, loading, error, reload: () => void load() }
-}
-
-/** Throws a readable Error for a supabase-js error result. */
-export function check<T>(res: { data: T; error: { message: string } | null }): T {
-  if (res.error) throw new Error(res.error.message)
-  return res.data
-}
-
-async function userId(): Promise<string> {
-  const { data } = await supabase.auth.getSession()
-  const id = data.session?.user.id
-  if (!id) throw new Error('not signed in')
-  return id
-}
-
-/** The user's local "today" (core.local_today), never the browser clock. */
-export async function fetchLocalToday(): Promise<string> {
-  const day = check(await core().rpc('local_today', { p_user: await userId() }))
-  return String(day)
-}
+// Generic loader and helpers live in lib/query; re-exported for existing imports.
+export { useQuery, check, fetchLocalToday } from '../../lib/query'
+export type { QueryState } from '../../lib/query'
 
 // ---- hooks ----
 

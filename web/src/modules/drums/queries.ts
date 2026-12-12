@@ -1,0 +1,241 @@
+// Drums data: read hooks over the drums views, and writes. RLS scopes rows to the signed-in user.
+// Rules (what may be logged, the review) are enforced in the database; errors carry its message.
+import { core, drums } from '../../lib/supabase'
+import { check, useQuery } from '../../lib/query'
+import type { Category, Outcome, SkillState } from './labels'
+
+// ---- row types ----
+
+export type OpenCycle = {
+  id: number
+  label_month: string
+  started_on: string
+  due_on: string
+  due: boolean
+  weekend_start: string
+  weekend_end: string
+}
+
+export type RecentSession = {
+  id: number
+  played_on: string
+  minutes: number
+  note: string | null
+  position: number | null
+  title: string | null
+}
+
+export type ExploredSession = { id: number; played_on: string; minutes: number; skill_name: string }
+
+export type ActiveSkill = {
+  skill_id: number
+  name: string
+  category: Category
+  state: SkillState
+  done_on: string | null
+  month_n: number
+  step_count: number
+  cycle_sessions: number
+  recent: RecentSession[]
+  category_exploring: boolean
+  explored: ExploredSession[]
+}
+
+export type CategoryDay = { day: string; category: Category; hit: boolean }
+
+export type PoolSkill = {
+  skill_id: number
+  name: string
+  category: Category
+  state: SkillState
+  done_on: string | null
+  step_count: number
+  last_step_position: number | null
+  last_step_title: string | null
+  explored_count: number
+  unblocks: string[]
+  left_cycle_month: string | null
+}
+
+export type SongStatus = {
+  song_id: number
+  title: string
+  artist: string | null
+  ready: boolean
+  skills: { skill_id: number; name: string; state: SkillState }[]
+}
+
+export type CycleSummary = {
+  cycle_id: number
+  label_month: string
+  started_on: string
+  reviewed_on: string | null
+  open: boolean
+  done: string[]
+  extended: string[]
+  to_backlog: string[]
+  in_progress: string[]
+}
+
+export type Step = { id: number; position: number; title: string }
+
+export type SkillDetail = { id: number; name: string; category: Category; state: SkillState; steps: Step[] }
+
+export type DaySession = {
+  id: number
+  played_on: string
+  skill_id: number
+  step_id: number | null
+  minutes: number
+  note: string | null
+  skill: { name: string; category: Category } | null
+  step: { position: number; title: string } | null
+}
+
+// ---- reads ----
+
+export function useOpenCycle() {
+  return useQuery(async () => check(await drums().from('open_cycle').select('*').maybeSingle()) as OpenCycle | null)
+}
+
+export function useActiveSkills() {
+  return useQuery(async () => (check(await drums().from('active_skills').select('*')) ?? []) as ActiveSkill[])
+}
+
+/** The last `days` days (oldest first), all categories. */
+export function useCategoryDays(days: number) {
+  return useQuery(async () => {
+    const rows = check(await drums().from('category_days').select('day,category,hit').order('day', { ascending: false }).limit(days * 3))
+    return ((rows ?? []) as CategoryDay[]).reverse()
+  }, [days])
+}
+
+export function usePool() {
+  return useQuery(async () => (check(await drums().from('pool').select('*').order('name')) ?? []) as PoolSkill[])
+}
+
+export function useSongs() {
+  return useQuery(async () => (check(await drums().from('song_status').select('*').order('title')) ?? []) as SongStatus[])
+}
+
+export function useCycleSummaries() {
+  return useQuery(async () =>
+    (check(await drums().from('cycle_summary').select('*').order('label_month', { ascending: false })) ?? []) as CycleSummary[])
+}
+
+export async function fetchSkill(id: number): Promise<SkillDetail | null> {
+  const row = check(await drums().from('skills')
+    .select('id,name,category,state,steps:skill_steps(id,position,title)')
+    .eq('id', id).maybeSingle()) as (Omit<SkillDetail, 'steps'> & { steps: Step[] }) | null
+  if (!row) return null
+  return { ...row, steps: [...row.steps].sort((a, b) => a.position - b.position) }
+}
+
+export function useSkill(id: number | null) {
+  return useQuery(async () => (id === null ? null : fetchSkill(id)), [id])
+}
+
+/** Steps of a skill, ordered. */
+export async function fetchSteps(skillId: number): Promise<Step[]> {
+  const rows = check(await drums().from('skill_steps').select('id,position,title').eq('skill_id', skillId).order('position'))
+  return (rows ?? []) as Step[]
+}
+
+export function useSessionsOn(day: string | null) {
+  return useQuery(async () => {
+    if (!day) return [] as DaySession[]
+    const rows = check(await drums().from('sessions')
+      .select('id,played_on,skill_id,step_id,minutes,note,skill:skills(name,category),step:skill_steps(position,title)')
+      .eq('played_on', day).order('id'))
+    return (rows ?? []) as unknown as DaySession[]
+  }, [day])
+}
+
+/** Week start setting (0 = Sunday … 6 = Saturday), default Monday. */
+export async function fetchWeekStartsOn(): Promise<number> {
+  const row = check(await core().from('settings').select('value').eq('key', 'week_starts_on').maybeSingle()) as { value: string } | null
+  const n = Number(row?.value ?? 1)
+  return Number.isInteger(n) && n >= 0 && n <= 6 ? n : 1
+}
+
+// ---- writes ----
+
+export type SessionInput = { skillId: number; stepId: number | null; playedOn: string; minutes: number; note: string | null }
+
+export async function logSession(s: SessionInput): Promise<void> {
+  check(await drums().from('sessions').insert({
+    skill_id: s.skillId, step_id: s.stepId, played_on: s.playedOn, minutes: s.minutes, note: s.note || null,
+  }))
+}
+
+export async function updateSession(id: number, s: SessionInput): Promise<void> {
+  check(await drums().from('sessions').update({
+    skill_id: s.skillId, step_id: s.stepId, played_on: s.playedOn, minutes: s.minutes, note: s.note || null,
+  }).eq('id', id))
+}
+
+export async function deleteSession(id: number): Promise<void> {
+  check(await drums().from('sessions').delete().eq('id', id))
+}
+
+/** Creates a backlog skill; returns its id. */
+export async function addSkill(input: { name: string; category: Category; steps: string[] }): Promise<number> {
+  const row = check(await drums().from('skills')
+    .insert({ name: input.name.trim(), category: input.category }).select('id').single()) as { id: number }
+  if (input.steps.length) await saveSteps(row.id, input.steps.map((title) => ({ title })))
+  return row.id
+}
+
+export async function updateSkill(id: number, patch: { name?: string; category?: Category }): Promise<void> {
+  check(await drums().from('skills').update({ ...patch, ...(patch.name ? { name: patch.name.trim() } : {}) }).eq('id', id))
+}
+
+export async function setSkillState(id: number, state: 'backlog' | 'passed_on'): Promise<void> {
+  check(await drums().from('skills').update({ state }).eq('id', id).in('state', ['backlog', 'passed_on']))
+}
+
+export async function markDone(id: number): Promise<void> {
+  check(await drums().rpc('mark_done', { p_skill: id }))
+}
+
+export async function undoDone(id: number): Promise<void> {
+  check(await drums().rpc('undo_done', { p_skill: id }))
+}
+
+export async function saveSteps(skillId: number, steps: { id?: number; title: string }[]): Promise<void> {
+  check(await drums().rpc('save_steps', { p_skill: skillId, p_steps: steps }))
+}
+
+export async function addSong(input: { title: string; artist: string | null; skillIds: number[] }): Promise<void> {
+  const row = check(await drums().from('songs')
+    .insert({ title: input.title.trim(), artist: input.artist?.trim() || null }).select('id').single()) as { id: number }
+  await setSongSkills(row.id, input.skillIds)
+}
+
+export async function updateSong(id: number, input: { title: string; artist: string | null; skillIds: number[] }): Promise<void> {
+  check(await drums().from('songs').update({ title: input.title.trim(), artist: input.artist?.trim() || null }).eq('id', id))
+  await setSongSkills(id, input.skillIds)
+}
+
+export async function deleteSong(id: number): Promise<void> {
+  check(await drums().from('songs').delete().eq('id', id))
+}
+
+export async function setSongSkills(songId: number, skillIds: number[]): Promise<void> {
+  check(await drums().from('song_skills').delete().eq('song_id', songId))
+  if (skillIds.length) {
+    check(await drums().from('song_skills').insert(skillIds.map((skill_id) => ({ song_id: songId, skill_id }))))
+  }
+}
+
+export async function startCycle(outcomes: Record<number, Outcome>, picks: number[]): Promise<number> {
+  return check(await drums().rpc('start_cycle', { p_outcomes: outcomes, p_picks: picks })) as number
+}
+
+/** Readable text for a database error ("drums: step required…" -> "Step required…"). */
+export function friendly(e: unknown): string {
+  const msg = e instanceof Error ? e.message : String(e)
+  const m = msg.replace(/^drums:\s*/, '')
+  if (/duplicate key.*skills_user_id_name_key/.test(m)) return 'A skill with that name already exists.'
+  return m.charAt(0).toUpperCase() + m.slice(1)
+}
