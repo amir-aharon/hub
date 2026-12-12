@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Home from './Home'
+import Skills from './Skills'
 
 function Placeholder({ title }: { title: string }) {
   return <h1 className="text-xl font-semibold text-zinc-50">{title}</h1>
@@ -9,7 +10,7 @@ export default function DrumsRoutes() {
   return (
     <Routes>
       <Route index element={<Home />} />
-      <Route path="skills" element={<Placeholder title="Skills" />} />
+      <Route path="skills" element={<Skills />} />
       <Route path="songs" element={<Placeholder title="Songs" />} />
       <Route path="year" element={<Placeholder title="Year" />} />
       <Route path="review" element={<Placeholder title="Review" />} />
