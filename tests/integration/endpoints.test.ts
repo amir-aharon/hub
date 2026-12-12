@@ -35,3 +35,27 @@ describe("widget", () => {
     expect((await widget(WEIGH_TOKEN)).status).toBe(401);
   });
 });
+
+const drumsWidget = (token = WIDGET_TOKEN) => fetch(`${BASE}/drums-widget`, { headers: { "x-hub-token": token } });
+
+describe("drums-widget", () => {
+  it("rejects a bad token", async () => {
+    expect((await drumsWidget("nope")).status).toBe(401);
+  });
+  it("rejects the weigh token", async () => {
+    expect((await drumsWidget(WEIGH_TOKEN)).status).toBe(401);
+  });
+  it("returns 3 rows of 21 days and a review line only when due", async () => {
+    const r = await drumsWidget();
+    expect(r.status).toBe(200);
+    const j = await r.json();
+    expect(j.rows.map((x: { short: string }) => x.short)).toEqual(["Tech", "Coord", "Time"]);
+    for (const row of j.rows) {
+      expect(row.days).toHaveLength(21);
+      for (const d of row.days) expect(typeof d).toBe("boolean");
+    }
+    expect(j.rows.some((x: { days: boolean[] }) => x.days.some(Boolean))).toBe(true);
+    // Seed: the open cycle is this month, so the line appears only in its last 7 days.
+    if (j.review !== null) expect(j.review).toMatch(/^review weekend: [A-Z][a-z]{2} \d{1,2}–/);
+  });
+});
