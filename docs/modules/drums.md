@@ -1,37 +1,85 @@
-# Drums
+# Drums (v1: the practice system)
 
-Status: shaping the practice system. Not designed, not built. Last updated: 2026-12-11.
+Status: design, not built. Last updated: 2026-12-12.
 
-The earlier proposal in [modules.md](../modules.md#drums) (song → gaps → practice sessions) was dropped. This module starts from my own idea for the practice system, checked against research in [research/2026-12-11-drums-practice-system.md](../research/2026-12-11-drums-practice-system.md).
+This module replaces the earlier song → gaps → sessions proposal in [modules.md](../modules.md#drums). The system is my own idea, checked against research in [research/2026-12-11-drums-practice-system.md](../research/2026-12-11-drums-practice-system.md).
 
-Marks: **(decided)** means I said it. **(call)** means Claude proposed it and I didn't object.
+Drums is built **on the shared core that the nutrition module creates** (Supabase project, web app shell with login, UI kit, widget plumbing). Nutrition v1 is merged to `main`, so drums can start on top of it.
+
+Marks used below: **(decided)** means I said it. **(call)** means Claude proposed it and I didn't object; it can change without asking me. Anything else in the Build section is left to the builder.
 
 ---
 
-## The practice system (decided so far)
+## Brief
 
-### Few active skills
+### 1. The question
 
-- I don't map every sub-skill of drumming up front. I pick skills as I go. **(decided)**
-- **3–4 skills are active at any time**, with **at least one from each category**. **(decided)**
-- What a skill contains is not defined yet. That comes later.
+**Am I working on the right few skills, and am I actually showing up for each of them?** It should also show me where my skills are leading: which songs I can already play along to, and which ones are blocked on what.
 
-### Each skill has a done condition and a time limit
+Why: drumming has endless dimensions to improve. Instead of mapping all of them, I work on a few skills at a time, practise them often, and move on when they're good enough. Tracking has to support that rhythm without turning into a number-chasing game. Chasing a number (BPM creeping 140 → 142 → 144) causes inaccuracy at best and injury at worst. **(decided)**
 
-- Every active skill has a **done condition** and a **time limit** on its training phase. It leaves the active list when either one is hit, whichever comes first. **(decided)**
-- The done condition means "good enough": reaching it tells me my effort pays off more elsewhere. **Missing it is not a failure. (decided)**
-- When the time limit hits, **I decide what happens to the skill** (drop it, park it, shrink it, extend it). The system shows where I got to and asks. **(decided)**
-- What I decide is saved, so a parked skill (e.g. "parked at 85%") is visible when I pick the next one. **(call)**
-- A done condition counts only when it holds on a fresh day, not once at the end of a good session. The research shows end-of-session performance overstates what sticks. **(call, not confirmed yet)**
+### 2. How I log
 
-### No maintenance for finished skills
+**In the site only, by tapping. No chat logging in v1. (decided)** Unlike nutrition, which gets logged throughout the day, drums happens in sessions, so a deterministic form right after playing is the right fit. This is a deliberate exception to the hub's chat-first principle ([core.md](../core.md)). The connector is parked for a later version.
 
-- Finished skills get **no dedicated practice and no periodic checks. (decided)**
-- Warming up, other rudiments and jamming keep them alive. Research puts the fade without any use at months (about 6 for accuracy, about 13 for speed), and that's acceptable. If something fades and a song needs it, it comes back as a new skill. **(decided)**
+Typical logs, as taps on Home:
 
-### Categories
+- Triplet coordination → step 3 → 20 min → "solid by the end"
+- Singles → step 1 → 15 min → "weak day" (going back a step is a normal log)
+- Yesterday: half-time shuffle → step 2 → 10 min
+- Exploring technique (a skill was finished): RLRK fills → 10 min → "sloppy but fun"
+- Adding a skill to the pool, adding a song, marking a skill done, the monthly review
 
-Each skill belongs to one category, chosen by **what the hard part is**: **(decided)**
+### 3. What I look at
+
+**Widget (Scriptable, iPhone home screen):** three hit/miss rows, one per category, last 21 days. In the last week of the month (and after, until the review is done) a review line appears. **(decided, review line is a call)**
+
+```text
+Tech   ■■□■■■□□■■■□■■□■■■□■■
+Coord  ■□□■□■□□□■□□■□□■□■□□■
+Time   □□■□□□■□□□■□□□□■□□■□□
+                 review weekend: Dec 26–27
+```
+
+**Web app: four tabs, named Home · Skills · Songs · Year. (decided)** Mockups: the companion screens in `.superpowers/brainstorm/` (`logging.html`, `app-structure.html`, `review.html`).
+
+- **Home:** the review banner (when due), the same three hit/miss rows as the widget, then the active skills grouped by category. Each skill card shows its month count, its last 3 sessions (date · step) and a **Log** button. A finished skill's card shows "exploring" and the sessions logged while exploring.
+- **Skills:** the pool, filtered by state (backlog / done / passed on) and category. Each card gives a hint for picking: steps count, "unblocks Song C", "back from Oct (last at step 4)", "tried 1× while exploring". **+ Add skill.**
+- **Songs:** ready and blocked songs, each with its required skills marked ✓ done, ◐ in progress, ○ backlog. **+ Add song.**
+- **Year:** a GitHub-style grid of practice days, hit/miss only, plus one summary line per month: what got done, what was extended, what went back to the backlog. Tapping a day shows that day's sessions.
+
+### 4. What it tells me unprompted
+
+**No notifications of any kind. (decided)** The widget is the reminder: empty squares in a category are visible every time I look at my phone. The only text nudge is the review line on the widget and the review banner on Home.
+
+### 5. Shape
+
+Skill ladder (modules.md), plus a monthly cycle.
+
+### 6. Not in this module (v1)
+
+All **(decided)** unless marked:
+
+- Chat logging and the connector. Parked for later.
+- Numbers on sessions: no BPM, no seconds held, no counts. Steps and a free-text note only.
+- Shading by minutes anywhere. Every grid is hit or miss.
+- Rating sessions as weak or strong days.
+- Filming. A "cover" means being able to play along. Nothing about filming appears in the system.
+- Cover projects (planning a 1:1 cover with its own bottlenecks and repeated work). Maybe one day.
+- Jam covers, warm-ups, jamming and other general playing. Not logged.
+- Maintenance practice or periodic checks for finished skills.
+- Vocabulary (fills, grooves and phrases from songs) as its own thing. A song's bottleneck that is a specific fill becomes an ordinary skill.
+- Push notifications.
+- Practice-health advice from the research (rotating skills within a sitting, about an hour of focused work a day at most, ramping load gradually, earplugs). That's how I practise, not something the app tracks. **(call)**
+
+---
+
+## The practice system
+
+### Skills and categories
+
+- I don't map every sub-skill of drumming. I fill a **pool** with skills I want, and add more as they come up. **(decided)**
+Each skill belongs to **one category**, chosen by what the hard part is: **(decided)**
 
 | Category | The hard part is… | Examples |
 |---|---|---|
@@ -39,27 +87,140 @@ Each skill belongs to one category, chosen by **what the hard part is**: **(deci
 | **Coordination** | Two or more limbs working together | RLK triplets, RLKK, RLRK, ostinatos, independence, hi-hat foot under a groove |
 | **Time & feel** | Where the notes land | Steadiness, subdivisions, half-time shuffle, odd meters, playing behind the beat |
 
-- Tie-breaker: if the struggle is one motion, the skill is technique. If it's limbs agreeing, it's coordination. If it's placement, it's time & feel.
-- Accents and ghost notes are part of technique. A speed skill isn't done without proper dynamics. That's the standard I hold myself to. **(decided)**
-- No "sound & dynamics" category. Add one only if skills keep not fitting. **(call)**
-- No feet category. I don't play double bass. Kick technique alone is technique, and both legs together only show up in coordination. **(decided)**
+If the struggle is one motion, it's technique. If it's limbs agreeing, it's coordination. If it's placement, it's time & feel. Accents and ghost notes are part of technique: a speed skill isn't done without proper dynamics.
 
-### Vocabulary is separate
+- A skill has a **name**, a **category**, and an **ordered list of steps**. The last step is the done condition. **(decided)** Steps can describe anything: a tempo ladder (140 → 155 → 170 → 180 with accents and ghosts), phases (snare triplets → accent on 1 → random accents → random singles/doubles → orchestrate on toms → add bass drum → add hi-hat), or durations (1 min → 2 min → 3 min held). A skill with no natural steps has one step.
+- **Steps can be edited at any time**, including mid-skill: rename, reorder, insert (to split a step that turned out too big), and remove. **(decided: edit mid-skill; details are a call, see Data)**
+- A backlog skill may have no steps yet. **It needs at least one step before it can be picked at the review. (call)**
 
-Fills, grooves and phrases from songs are **not a skill category**. They're what I play, not a way of getting better, and working on new vocabulary doesn't stop old phrases from fading. **(decided)** How to handle vocabulary is still open.
+### Skill states
+
+```text
+backlog ──picked at review──▶ in progress ──marked done (any day)──▶ done
+   ▲                               │
+   └─────── back to backlog ───────┘   (extend = stays in progress)
+
+passed on: kept but hidden from the backlog; can be restored
+```
+
+- **Backlog:** in the pool, available to pick. **(decided)**
+- **In progress:** one of this month's active skills. **(decided)**
+- **Done:** good enough. **(decided)**
+- **Passed on:** I've decided against it for now. Not deleted, hidden from the backlog. Set while browsing the pool, usually during the review. It can be moved back to the backlog. **(decided; restoring is a call)**
+
+### What "done" means
+
+- Done means **"good enough: my effort pays off more elsewhere now"**. Not reaching it isn't a failure. **(decided)**
+- **I mark a skill done myself, on any day**, from its card or at the review. The app never marks it done on its own. Logging the last step is evidence, not a trigger. **(decided: any day; manual is a call)**
+
+### Sessions
+
+- A **session** is one skill worked on in one sitting: **date, skill, step, duration in minutes, optional note.** Two skills in one sitting are two sessions. There's no "sitting" layer. **(decided)**
+- **Duration is required. (decided)** **Step is required for in-progress skills and optional when exploring. (call)**
+- **There is no stored "current step". (decided)** A skill's progress is read from its last 3 sessions. Going back to an earlier step on a weak day is a normal entry.
+- The date defaults to today, with "yesterday" and a date picker. **(call)**
+- Sessions can be edited and deleted (corrective, occasional). **(call)**
+
+### Exploring
+
+- An unfinished in-progress skill **locks its category**: sessions in that category go to that skill. **(decided)**
+- When all of this month's skills in a category are done, that category is **exploring** until the next review. I log sessions in it on any skill of that category from the pool (backlog or done). If what I'm trying isn't in the pool yet, I add it to the backlog right there. **(decided)**
+- If a category has two active skills and only one is done, the category stays locked to the unfinished one. **(call)**
+
+### The monthly cycle and review
+
+- Skills are worked in **monthly cycles**, all together. There is no per-skill time limit. **(decided)**
+- **3–4 skills are in progress in a cycle, with at least one per category. (decided)** The rule is enforced at the review: the new month can't start until it's met. **(call)**
+- **The review happens on a weekend near the end of the month**, opened from a banner on Home. **(decided)** The banner (and the widget's review line) appears in the last 7 days of the open cycle's month and stays until the review is done. **(call)**
+- **Step 1 – what happened:** for each skill of the cycle that isn't done yet, I choose **done**, **extend** (stays in progress next month) or **back to backlog**. Skills already marked done during the month are shown with what was explored after them. **(decided)**
+- **Step 2 – pick:** extended skills carry over. The pool is shown grouped by category, marking which categories "need one". Each card shows its picking hints. I can move backlog skills to passed on here. **Start January** (or whichever month) is disabled until the rule is met. **(decided; layout is a call)**
+- **Extending has no limit.** The card shows "month N" so a long-running skill is visible. **(call)**
+- **The new cycle starts when I press Start**, not automatically on the 1st. If the review slips, the old skills stay active until then. **(call)**
+- **One cycle per month.** A cycle is labelled with the calendar month it's for. The review can only be done once it's due: from the last 7 days of the open cycle's month onward. The new cycle is labelled with the month after the closed one, so a late review (say Jan 3 for December) still opens January, and a month is never skipped or doubled. **(call)**
+- Marking a skill done stays possible any day; only the review itself waits until it's due. **(call)**
+- **First use:** the first cycle starts through step 2 alone (pick 3–4 from the pool). **(call)**
+
+### Songs
+
+- A **song** has a title, an artist, and links to the skills it needs from the pool. **(decided)**
+- Its status is **derived only**: **ready** when every linked skill is done, otherwise **blocked**, showing each skill's state. Nothing about a song is marked by hand. **(decided)**
+- A song with no linked skills shows as ready. **(call)**
+- A skill that unblocks songs shows "unblocks …" in the pool and at the review, as a reason to pick it. **(call)**
 
 ---
 
-## From the research, not yet discussed
+## Build
 
-- Rotate between active skills within a session instead of one long block each. A short block is fine while a skill is brand new.
-- Practise almost daily, with about an hour of focused work at most, rather than "as often as possible". Raise the load gradually, and never cram toward a deadline.
-- Wear earplugs every session.
+### Approaches considered
 
-## Open, to continue
+- **A. Build on the nutrition core once it's merged (picked).** Drums is one more module in the same site and Supabase project: a `drums` schema, a `web/src/modules/drums` folder, and a widget endpoint. It reuses login, the UI kit and deployment. Cost: it had to wait for nutrition v1 to be merged (done).
+- **B. Start now on a branch off the nutrition branch.** Sooner, but nutrition is still changing, so drums would keep rebasing and both efforts would touch the same shared files. Not picked.
+- **C. A separate app for drums.** Breaks "one site for every module" and duplicates login, hosting and the widget. Rejected.
 
-- **Progress tracking.** I have ideas for this. Next conversation.
-- What a skill contains, and how a done condition is written.
-- Vocabulary: what it is in this system and how old phrases are kept.
-- How songs and filmed covers connect to skills.
-- Logging, dashboard and nudges (the brief from [working-on-a-module.md](../working-on-a-module.md)).
+### Stack
+
+As built by nutrition v1: Supabase (Postgres, Auth, Edge Functions), Vite + React + TypeScript + Tailwind with the shared UI kit in `web/src/ui`, React Router, Cloudflare Pages at `hub.amiraharon.com`, Scriptable widget. No new infrastructure.
+
+### Navigation across modules **(decided)**
+
+The site has one tab bar today, holding nutrition's three tabs. With drums added:
+
+- A small **module switcher in the header** ("Nutrition | Drums"). Each module keeps its own bottom tab bar.
+- Routes are prefixed per module: nutrition moves to `/nutrition/…` (today, progress, edit), drums lives at `/drums/…` (home, skills, songs, year). Old nutrition URLs redirect to their new place.
+- `/` opens **the module I used last** (remembered on the device), defaulting to nutrition.
+- This changes shared code (`web/src/app/Shell.tsx`, routing, and nutrition's app test), so it's the first task of the drums build. A cross-module "today" screen stays an open question in [core.md](../core.md).
+
+### Data (schema `drums`)
+
+Record what happened, never derived numbers. Every table has `user_id default auth.uid()` and the "own rows" policy, as in `core`. All dates are local dates in `core.settings.timezone` (use `core.local_today`).
+
+- `drums.skills`: name, category (`technique` | `coordination` | `time_feel`), state (`backlog` | `in_progress` | `done` | `passed_on`), done_on (date, nullable), created_at.
+- `drums.skill_steps`: skill_id, position, title. **(call)** Sessions reference a step by its id, not by its number, so renumbering, inserting and reordering never rewrite history. A step that has sessions can be renamed or moved but not deleted (the UI says why).
+- `drums.sessions`: played_on (date), skill_id, step_id (nullable), minutes (int > 0), note (text, nullable), created_at.
+- `drums.cycles`: label_month (date, first of month), started_on, reviewed_on (nullable). At most one open cycle (`reviewed_on is null`).
+- `drums.cycle_skills`: cycle_id, skill_id, outcome (`done` | `extended` | `backlog`, nullable until the review). A skill marked done mid-month gets outcome `done` at that moment.
+- `drums.songs`: title, artist.
+- `drums.song_skills`: song_id, skill_id.
+
+`skills.state` is stored (it's a decision I make), not derived. "Month N" for a skill is the number of consecutive cycles it appears in, derived.
+
+### Views (`security_invoker`)
+
+The web app and widget read these. Nothing recomputes them on the client.
+
+- `drums.active_skills`: per skill of the open cycle: name, category, state, month N, last 3 sessions (date, step position, step title), exploring flag for its category.
+- `drums.category_days`: per local date and category: hit (bool). Feeds the widget rows, the Home rows and the Year grid.
+- `drums.review_due`: whether the banner shows, and the weekend dates to display.
+- `drums.pool`: per skill: state, category, step count, last logged step, sessions logged while exploring, songs it unblocks, the month it last left a cycle.
+- `drums.song_status`: per song: ready/blocked and each linked skill's state.
+- `drums.cycle_summary`: per cycle: label, done / extended / back-to-backlog skills. For Year.
+
+### Writes
+
+The web app writes through the Supabase client under my session, with the rules enforced in the database, not only in the UI. **(call)**
+
+- Logging is only possible on a skill that was in progress **on the session's date** (step required, must belong to that skill), or on any other skill of a category that was exploring **on that date** (step optional). The check uses the cycle that covered the date (`started_on` ≤ date, and before `reviewed_on` or still open), not today's state, and it runs on edits too. So logging Saturday's session after a Sunday review, or fixing an old session, keeps working. **(call)**
+- Whether a past session was "exploring" is worked out the same way, from the cycle that covered its date. The pool's "tried N× while exploring" counts those sessions. **(call)**
+- Starting a cycle (the review's last action) runs as one database function that records the outcomes, updates the states, opens the new cycle, and rejects anything that breaks the 3–4 / one-per-category rule.
+
+### Widget
+
+A separate Scriptable script, `widget/drums-widget.js`, alongside the nutrition one, served by a read-only endpoint that returns the three rows (21 hit/miss days each) and the review line. **(call)** Whether that is a new Edge Function or a parameter on the existing `widget` function is left to the builder. It uses the same read-only widget token.
+
+### Seed
+
+About 3 months of realistic data: a pool of ~12 skills across the three categories (some without steps, one passed on), two closed cycles with mixed outcomes, an open cycle with one category exploring, sessions with regressions and gaps, and 4 songs (one ready, three blocked in different ways). So Home, Skills, Songs, Year, the review and the widget can all be judged before real data exists.
+
+### Left to the builder
+
+The exact components and styling within the UI kit, how the Home log sheet is built, the date picker, the Year grid implementation (no charting library needed), the shape of the widget endpoint, test layout, and the deploy commands (add them to this doc under "Running it", as nutrition does).
+
+---
+
+## Definition of done (v1)
+
+Adapted from [working-on-a-module.md](../working-on-a-module.md), since logging here is in the site, not by chat:
+
+- Logging a session takes about 3 taps plus an optional note, from Home.
+- I can see whether I showed up for each category this month in under five seconds (widget).
+- After two weeks of real use, it has changed at least one decision, e.g. picking up a category whose row was empty, or picking a skill because it unblocks a song. If not, fix it or drop it.
