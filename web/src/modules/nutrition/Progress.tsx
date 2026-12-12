@@ -37,7 +37,7 @@ export default function Progress() {
         <Card>
           <p className="text-sm text-zinc-400">
             No targets set yet. Set a goal and rate in{' '}
-            <Link to="/edit" className="text-emerald-400 underline">Edit</Link> or by chat.
+            <Link to="/nutrition/edit" className="text-emerald-400 underline">Edit</Link> or by chat.
           </p>
         </Card>
       ) : noWeighIns ? (

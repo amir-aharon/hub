@@ -37,7 +37,7 @@ function SpaceCard({ state }: { state: ReturnType<typeof useToday> }) {
       <Card>
         <p className="text-sm text-zinc-400">
           No calorie budget set yet. Set targets in{' '}
-          <Link to="/edit" className="text-emerald-400 underline">Edit</Link> or by chat.
+          <Link to="/nutrition/edit" className="text-emerald-400 underline">Edit</Link> or by chat.
         </p>
       </Card>
     )
