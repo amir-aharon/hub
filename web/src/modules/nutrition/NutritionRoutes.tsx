@@ -3,8 +3,8 @@ import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { useWide } from '../../ui/useWide'
 import { DayView } from './day/DayView'
 import { Progress } from './progress/Progress'
+import Plan from './plan/Plan'
 
-// Placeholders: Tasks 9-10 replace the rest.
 
 /** Laptop width: the day on the left in a phone-width column, Progress filling the rest. */
 function Split({ day }: { day: ReactNode }) {
@@ -31,7 +31,6 @@ function ProgressRoute() {
   return wide ? <Split day={<DayView />} /> : <Progress />
 }
 
-const Placeholder = ({ title }: { title: string }) => <h1 className="text-xl font-semibold text-zinc-50">{title}</h1>
 
 export default function NutritionRoutes() {
   return (
@@ -39,7 +38,7 @@ export default function NutritionRoutes() {
       <Route index element={<DayRoute />} />
       <Route path="day/:date" element={<DayRoute />} />
       <Route path="progress" element={<ProgressRoute />} />
-      <Route path="plan" element={<Placeholder title="Plan" />} />
+      <Route path="plan" element={<Plan />} />
       <Route path="edit" element={<Navigate to="/nutrition/plan" replace />} />
       <Route path="*" element={<Navigate to="/nutrition" replace />} />
     </Routes>
