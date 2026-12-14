@@ -22,6 +22,8 @@ Why: drumming has endless dimensions to improve. Instead of mapping all of them,
 
 **In the site only, by tapping. No chat logging in v1. (decided)** Unlike nutrition, which gets logged throughout the day, drums happens in sessions, so a deterministic form right after playing is the right fit. This is a deliberate exception to the hub's chat-first principle ([core.md](../core.md)). The connector is parked for a later version.
 
+**v1.1: chat tools added (decided, 2026-12-14).** Logging from the phone right after practice, and sending a skill planned with Claude into the pool. See [Chat connector (v1.1)](#chat-connector-v11). The site stays the place for the review, marking done, songs and passing on.
+
 Typical logs, as taps on Home:
 
 - Triplet coordination → step 3 → 20 min → "solid by the end"
@@ -60,7 +62,7 @@ Skill ladder (modules.md), plus a monthly cycle.
 
 All **(decided)** unless marked:
 
-- Chat logging and the connector. Parked for later.
+- Chat logging and the connector in v1. Added in v1.1, minimal (see below).
 - Numbers on sessions: no BPM, no seconds held, no counts. Steps and a free-text note only.
 - Shading by minutes anywhere. Every grid is hit or miss.
 - Rating sessions as weak or strong days.
@@ -224,6 +226,48 @@ Adapted from [working-on-a-module.md](../working-on-a-module.md), since logging 
 - Logging a session takes about 3 taps plus an optional note, from Home.
 - I can see whether I showed up for each category this month in under five seconds (widget).
 - After two weeks of real use, it has changed at least one decision, e.g. picking up a category whose row was empty, or picking a skill because it unblocks a song. If not, fix it or drop it.
+
+---
+
+## Chat connector (v1.1)
+
+Status: design, not built. Last updated: 2026-12-14.
+
+### Why
+
+Two uses **(decided)**:
+
+1. **Logging from the phone right after practice**, in one chat line. Keep it minimal.
+2. **Planning a skill with Claude**, then submitting it to the site's skill pool.
+
+### Approaches
+
+- **Add drums tools to the existing hub connector (picked).** Already installed in the Claude app with its secret; drums tools appear next to the nutrition ones.
+- A separate drums connector: a second thing to install, no benefit. Rejected.
+- Supabase's generic connector writing SQL: rejected for nutrition already (fragile, too broad).
+
+### Tools **(decided)**
+
+| Tool | For |
+|---|---|
+| `get_drums` | Active skills (ids, category, steps with ids and positions, last 3 sessions), exploring categories, the backlog/done skills of exploring categories, today's local date, review due date. Claude reads it to resolve names. |
+| `log_session(skill, step?, minutes, date?, note?)` | "triplets step 3, 20 min, solid by the end". |
+| `update_session(id, …)` / `delete_session(id)` | Corrections. |
+| `add_skill(name, category, steps[])` | A planned skill goes to the backlog. |
+| `update_skill(skill, name?, category?, steps?)` | Edit name, category or steps, under the site's rules. |
+
+- **Not in chat (call):** marking done, the monthly review, songs, passing on. These stay deliberate, in the site.
+- **Rules:** enforced by the database exactly as for the site; a refusal returns the reason in plain words ("step required for an active skill"). **(decided)**
+- **Every write replies with one status line (decided, like nutrition)**, e.g. *"Triplet coordination · step 3 · 20 min · coord ✓ today · review opens Dec 25"*.
+- **Shorthand in tool descriptions (decided):** real examples; Claude matches skill and step names loosely (by name, step number or step title) and asks when ambiguous. No numbers other than minutes: no BPM, no ratings (same as v1).
+
+### Calls for the builder
+
+- **Skill and step references:** tools accept a skill id or name, and a step position or title; the tool resolves them against the database and fails with the list of candidates when ambiguous or unknown. Nothing is created on the fly by `log_session` (a new skill is an explicit `add_skill`). **(call)**
+- **Acting as the owner:** the connector uses the service role with `OWNER_ID`, so `auth.uid()` is null. Session writes go straight to `drums.sessions` with `user_id = OWNER_ID` (the trigger enforces the rules). Saving a skill uses owner-parameterised versions of `save_skill`/`save_steps` that only `service_role` may execute; the site keeps calling the `auth.uid()` versions. **(call)**
+- **`update_skill` steps:** the full ordered list of `{id?, title}`; ids come from `get_drums`. Steps omitted from the list are removed (refused if used). **(call)**
+- **Dates:** `date` is YYYY-MM-DD; Claude resolves "yesterday" itself; default is the owner's local today. **(call)**
+- **Tests last** (the user's standing preference): build, the user tries it from the Claude app, then tests.
 
 ---
 
