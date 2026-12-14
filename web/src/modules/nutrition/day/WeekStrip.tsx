@@ -4,10 +4,13 @@ import { num } from '../../../lib/format'
 import type { StripDay, WeekStrip as WeekStripData } from '../useDay'
 import { GREEN, ORANGE, STATUS_COLOR, T2, weekday, longDate } from './util'
 
-function Mini({ d, budget }: { d: StripDay; budget: number }) {
+/** The demo's fallback for a day with no budget at all. */
+const NO_BUDGET = 2500
+
+function Mini({ d }: { d: StripDay }) {
   const r = 14
   const c = 2 * Math.PI * r
-  const f = d.kcalMid ? Math.min(1, d.kcalMid / budget) : 0
+  const f = d.kcalMid ? Math.min(1, d.kcalMid / (d.budget ?? NO_BUDGET)) : 0
   const col = d.status ? STATUS_COLOR[d.status] : 'rgba(235,235,245,.3)'
   return (
     <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden style={{ transform: 'rotate(-90deg)' }}>
@@ -33,7 +36,6 @@ export function WeekStrip({
   selected,
   today,
   firstDay,
-  budget,
   outlined,
   onPick,
 }: {
@@ -42,8 +44,6 @@ export function WeekStrip({
   today: string
   /** Earliest day with data; days before it can't be opened. */
   firstDay: string | null
-  /** Scales the mini rings; 2,500 when there is no budget (as in the demo). */
-  budget: number | null
   /** A day to outline in green (Task 7: the day the tag tile is on, when it differs). */
   outlined?: string | null
   onPick: (day: string) => void
@@ -81,7 +81,7 @@ export function WeekStrip({
               <span className="text-xs font-semibold" style={{ color: d.day === today ? GREEN : T2 }}>
                 {weekday(d.day)[0]}
               </span>
-              <Mini d={d} budget={budget ?? 2500} />
+              <Mini d={d} />
             </button>
           )
         })}

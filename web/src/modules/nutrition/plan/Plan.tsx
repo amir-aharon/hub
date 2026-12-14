@@ -5,7 +5,7 @@ import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { AccountSection } from '../../../app/Account'
 import { core, supabase } from '../../../lib/supabase'
-import { check, fetchLocalToday, useQuery, userId } from '../../../lib/query'
+import { check, fetchLocalToday, refetchAll, useQuery, userId } from '../../../lib/query'
 import { num } from '../../../lib/format'
 import { Sheet, SwipeRow, useToast } from '../../../ui/motion'
 import { useProducts } from '../queries'
@@ -92,8 +92,7 @@ export function PlanList({ inSheet = false, onDone }: { inSheet?: boolean; onDon
   const loaded = d !== null
   const close = () => setEd(null)
   const saved = () => {
-    plan.reload()
-    products.reload()
+    refetchAll()
     close()
   }
 
@@ -107,7 +106,7 @@ export function PlanList({ inSheet = false, onDone }: { inSheet?: boolean; onDon
     const flip = async (active: boolean): Promise<boolean> => {
       try {
         await setProductActive(p.id, active)
-        products.reload()
+        refetchAll()
         return true
       } catch {
         toast.show('Couldn’t save. Check your connection and try again.')

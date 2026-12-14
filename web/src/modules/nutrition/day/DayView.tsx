@@ -146,8 +146,7 @@ function Day({ today, date }: { today: string; date: string }) {
   }
   const closeSheet = () => setSheet((s) => ({ ...s, open: false }))
 
-  const add = (items: AddItems) => {
-    closeSheet()
+  const add = async (items: AddItems): Promise<boolean> => {
     let delta = ZERO
     for (const { product, count } of items.products) {
       const k = (num(product.kcal_per_serving) ?? 0) * count
@@ -156,16 +155,20 @@ function Day({ today, date }: { today: string; date: string }) {
     const meal = items.meal
     if (meal) delta = addChange(delta, 'lo' in meal ? { kcalLo: meal.lo, kcalHi: meal.hi, protein: meal.protein, pending: 0 } : { ...ZERO, pending: 1 })
     const d = sheet.date
-    void write(d, delta, async () => {
+    // The sheet stays up until the write lands, so a failure never loses what was typed.
+    const ok = await write(d, delta, async () => {
       for (const { product, count } of items.products) await addProduct(d, product.id, count)
       if (meal) await addMeal(d, meal)
     })
+    if (ok) closeSheet()
+    return ok
   }
 
   const saveProduct = (e: FoodEntry, count: number) => {
     closeSheet()
     const old = entryNums(e)
-    const servings = Math.max(1, num(e.servings) ?? 1)
+    const sv = num(e.servings)
+    const servings = sv !== null && sv > 0 ? sv : 1
     const scale = count / servings
     const next = { lo: old.lo * scale, hi: old.hi * scale, protein: old.protein * scale, pending: false }
     if (count === servings) return
@@ -272,7 +275,7 @@ function Day({ today, date }: { today: string; date: string }) {
         )}
       </div>
 
-      <WeekStrip strip={strip.data} selected={date} today={today} firstDay={firstDay} budget={budget} outlined={tagDay !== date ? tagDay : null} onPick={pick} />
+      <WeekStrip strip={strip.data} selected={date} today={today} firstDay={firstDay} outlined={tagDay !== date ? tagDay : null} onPick={pick} />
 
       <motion.div style={{ x: pager.x, opacity: pager.opacity }}>
         {firstRun && (
@@ -344,7 +347,9 @@ function Day({ today, date }: { today: string; date: string }) {
             rows={rows}
             tz={tz}
             note={past ? 'Missed something? Add it here or tell Claude.' : "Dinner usually goes unlogged. That's expected."}
-            error={day.error}
+            loadFailed={loadFailed}
+            writeFailed={day.writeError !== null}
+            onRetry={day.reload}
             disabled={!day.ready}
             onAdd={() => openSheet({ kind: 'add' })}
             onEdit={(e) => openSheet({ kind: 'edit', entry: e })}

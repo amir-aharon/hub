@@ -12,6 +12,8 @@ import { clock, entryNums, productName, shortDay } from './util'
 export type SheetMode = { kind: 'add' } | { kind: 'edit'; entry: FoodEntry }
 
 export type AddItems = { products: { product: ProductRow; count: number }[]; meal: MealValue | null }
+/** Resolves true when the write landed (the sheet may close), false when it failed. */
+export type AddResult = Promise<boolean>
 
 const field =
   'h-11 w-full min-w-0 rounded-xl border-0 bg-[rgba(120,120,128,.24)] px-3 text-white outline-none placeholder:text-[rgba(235,235,245,.45)] focus:shadow-[inset_0_0_0_2px_#30D158]'
@@ -46,9 +48,9 @@ function MealFields({ draft, set }: { draft: Draft; set: (d: Draft) => void }) {
     <>
       <input className={field} placeholder="e.g. schnitzel, rice, salad" aria-label="What did you eat?" value={draft.text} onChange={(e) => set({ ...draft, text: e.target.value })} />
       <div className="mt-2 grid grid-cols-3 gap-2">
-        <input className={field} inputMode="numeric" placeholder="kcal from" aria-label="kcal from" value={draft.lo} onChange={(e) => set({ ...draft, lo: e.target.value })} />
-        <input className={field} inputMode="numeric" placeholder="to" aria-label="kcal to" value={draft.hi} onChange={(e) => set({ ...draft, hi: e.target.value })} />
-        <input className={field} inputMode="numeric" placeholder="protein g" aria-label="protein grams" value={draft.protein} onChange={(e) => set({ ...draft, protein: e.target.value })} />
+        <input className={field} inputMode="decimal" placeholder="kcal from" aria-label="kcal from" value={draft.lo} onChange={(e) => set({ ...draft, lo: e.target.value })} />
+        <input className={field} inputMode="decimal" placeholder="to" aria-label="kcal to" value={draft.hi} onChange={(e) => set({ ...draft, hi: e.target.value })} />
+        <input className={field} inputMode="decimal" placeholder="protein g" aria-label="protein grams" value={draft.protein} onChange={(e) => set({ ...draft, protein: e.target.value })} />
       </div>
       <div className={`${t2} mx-1 mt-2`}>
         Not sure of the numbers? Leave them empty. It counts as nothing until Claude estimates it on your next chat.
@@ -83,7 +85,7 @@ function AddBody({
   past: boolean
   tz: string | null
   products: ProductRow[]
-  onAdd: (items: AddItems) => void
+  onAdd: (items: AddItems) => AddResult
   onEditProducts: () => void
 }) {
   const active = products.filter((p) => p.active)
@@ -93,14 +95,19 @@ function AddBody({
   const [now] = useState(() => clock(new Date(), tz))
   const n = Object.values(counts).reduce((a, b) => a + b, 0) + (draft.text.trim() ? 1 : 0)
 
-  const submit = () => {
+  const [busy, setBusy] = useState(false)
+  const submit = async () => {
+    if (busy) return
     let meal: MealValue | null = null
     if (draft.text.trim() || draft.lo.trim() || draft.hi.trim() || draft.protein.trim()) {
       const r = parseMealInput(draft)
       if (!r.ok) return setError(r.error)
       meal = r.value
     }
-    onAdd({ products: active.filter((p) => (counts[p.id] ?? 0) > 0).map((p) => ({ product: p, count: counts[p.id] })), meal })
+    setBusy(true)
+    const ok = await onAdd({ products: active.filter((p) => (counts[p.id] ?? 0) > 0).map((p) => ({ product: p, count: counts[p.id] })), meal })
+    setBusy(false)
+    if (!ok) setError('Couldn’t add. Check your connection and try again. What you typed is kept.')
   }
 
   return (
@@ -135,7 +142,7 @@ function AddBody({
         }}
       />
       <Err text={error} />
-      <button type="button" className={primary} disabled={n === 0} onClick={submit}>
+      <button type="button" className={primary} disabled={n === 0 || busy} onClick={() => void submit()}>
         {n === 0 ? 'Add' : n === 1 ? 'Add 1 item' : `Add ${n} items`}
       </button>
     </>
@@ -155,7 +162,9 @@ function EditProductBody({
   onSave: (count: number) => void
   onDelete: () => void
 }) {
-  const start = Math.max(1, Math.round(num(entry.servings) ?? 1))
+  // The real serving count (it may be fractional, like 1.5): never rounded, never changed unless stepped.
+  const sv = num(entry.servings)
+  const start = sv !== null && sv > 0 ? sv : 1
   const [count, setCount] = useState(start)
   const per = entryNums(entry)
   const kcal = Math.round(per.lo / start)
@@ -166,7 +175,7 @@ function EditProductBody({
       <div className={`${group} mt-4`}>
         <div className={`${prow} py-2.5`}>
           <div className="flex-1">How many</div>
-          <Stepper label="serving" min={1} value={count} onChange={setCount} />
+          <Stepper label="serving" min={Math.min(1, start)} value={count} onChange={setCount} />
         </div>
       </div>
       <button type="button" className={primary} onClick={() => onSave(count)}>
@@ -257,7 +266,7 @@ export function FoodSheet({
   tz: string | null
   products: ProductRow[]
   onClose: () => void
-  onAdd: (items: AddItems) => void
+  onAdd: (items: AddItems) => AddResult
   onSaveProduct: (e: FoodEntry, count: number) => void
   onSaveMeal: (e: FoodEntry, meal: MealValue) => void
   onDelete: (e: FoodEntry) => void

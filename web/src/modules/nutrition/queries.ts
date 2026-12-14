@@ -1,5 +1,6 @@
 // Read hooks over the nutrition views. RLS scopes every row to the signed-in user,
 // so no user filter is sent. Views are the contract (plan Tasks 1–3 "Interfaces").
+import { useEffect, useRef } from 'react'
 import { core, nutrition } from '../../lib/supabase'
 import { check, fetchLocalToday, useQuery, userId } from '../../lib/query'
 import { addDays } from '../../lib/format'
@@ -181,5 +182,18 @@ export function useFirstDay() {
 
 /** core.local_today, as a hook. */
 export function useLocalToday() {
-  return useQuery(() => fetchLocalToday())
+  const q = useQuery(() => fetchLocalToday())
+  // A laptop left open past midnight: re-check on focus and once a minute.
+  const reload = useRef(q.reload)
+  reload.current = q.reload
+  useEffect(() => {
+    const again = () => reload.current()
+    window.addEventListener('focus', again)
+    const t = setInterval(again, 60_000)
+    return () => {
+      window.removeEventListener('focus', again)
+      clearInterval(t)
+    }
+  }, [])
+  return q
 }

@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { useWide } from '../../ui/useWide'
 import { Sheet } from '../../ui/motion'
 import { DayView } from './day/DayView'
@@ -19,7 +19,6 @@ function Nutrition() {
   const rest = (useParams()['*'] ?? '').replace(/\/$/, '')
   const wide = useWide()
   const navigate = useNavigate()
-  const { key } = useLocation()
 
   const dayMatch = DAY.exec(rest)
   const isDay = rest === '' || dayMatch !== null
@@ -27,8 +26,13 @@ function Nutrition() {
   if (!isDay && rest !== 'progress' && rest !== 'plan') return <Navigate to="/nutrition" replace />
 
   const planOpen = rest === 'plan'
-  // Closing the sheet goes back when the app has history, else to Progress.
-  const closePlan = () => (key !== 'default' ? navigate(-1) : navigate('/nutrition/progress', { replace: true }))
+  // Closing the sheet goes back when there is an in-app entry behind it (react-router's history
+  // index), else to Progress. A cold redirect has index 0, so it never leaves the app.
+  const closePlan = () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
+    if (idx > 0) navigate(-1)
+    else navigate('/nutrition/progress', { replace: true })
+  }
 
   if (!wide) {
     if (isDay) return <DayView date={date} />

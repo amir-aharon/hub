@@ -53,7 +53,9 @@ export function FoodLog({
   rows,
   tz,
   note,
-  error,
+  loadFailed,
+  writeFailed,
+  onRetry,
   disabled,
   onAdd,
   onEdit,
@@ -63,7 +65,11 @@ export function FoodLog({
   rows: LogRow[]
   tz: string | null
   note: string
-  error: string | null
+  /** This day's load failed: a fixed line with Retry (never the raw error). */
+  loadFailed: boolean
+  /** The last write on this day failed. */
+  writeFailed: boolean
+  onRetry: () => void
   /** The rows aren't this day's loaded data (loading or failed): no taps, no swipes, no +. */
   disabled: boolean
   onAdd: () => void
@@ -91,7 +97,17 @@ export function FoodLog({
           </span>
         </button>
       </div>
-      {error && <p className="mt-2 text-[13px] leading-[18px] text-[#FF453A]">{error}</p>}
+      {loadFailed && (
+        <p className="mt-2 text-[13px] leading-[18px] text-[#FF453A]">
+          Couldn’t load this day ·{' '}
+          <button type="button" className="font-semibold underline" onClick={onRetry}>
+            Retry
+          </button>
+        </p>
+      )}
+      {writeFailed && !loadFailed && (
+        <p className="mt-2 text-[13px] leading-[18px] text-[#FF453A]">Couldn’t save that. Check your connection and try again.</p>
+      )}
       <div className={`mt-1.5 ${disabled ? 'pointer-events-none' : ''}`} aria-disabled={disabled || undefined}>
         {rows.map(({ entry: e, key, fresh, leaving }, i) => (
           <motion.div

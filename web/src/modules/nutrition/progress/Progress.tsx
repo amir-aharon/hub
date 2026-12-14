@@ -27,7 +27,11 @@ export function Progress({ wide = false, onPlan }: { wide?: boolean; onPlan?: ()
   const warnings = useWarnings()
 
   const error = today.error ?? progress.error ?? series.error ?? pace.error ?? warnings.error
-  const ready = today.data !== null && !progress.loading && series.data !== null && pace.data !== null && warnings.data !== null
+  // Only the first load shows the loading state; later refetches keep the last data on screen
+  // (the chart zoom and scrub state live below and must survive them).
+  const progressLoaded = useRef(false)
+  if (!progress.loading) progressLoaded.current = true
+  const ready = today.data !== null && progressLoaded.current && series.data !== null && pace.data !== null && warnings.data !== null
 
   return (
     <div>

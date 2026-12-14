@@ -48,7 +48,11 @@ export function useDay(date: string) {
     base: null,
     sum: { kcalLo: 0, kcalHi: 0, protein: 0, pending: 0 },
   })
-  const [writeError, setWriteError] = useState<string | null>(null)
+  // A write error belongs to the day it happened on; another day never shows it.
+  const [writeErr, setWriteErr] = useState<{ date: string; message: string } | null>(null)
+  const writeError = writeErr && writeErr.date === date ? writeErr.message : null
+  const dateRef = useRef(date)
+  dateRef.current = date
 
   // Never show another day's snapshot: until this date's data arrives, there is none.
   const data = q.data && q.data.date === date ? q.data : null
@@ -100,10 +104,10 @@ export function useDay(date: string) {
     async (write: () => Promise<void>): Promise<boolean> => {
       try {
         await write()
-        setWriteError(null)
+        setWriteErr(null)
         return true
       } catch (e) {
-        setWriteError(e instanceof Error ? e.message : String(e))
+        setWriteErr({ date: dateRef.current, message: e instanceof Error ? e.message : String(e) })
         resetAndReload()
         return false
       }
@@ -123,11 +127,13 @@ export function useDay(date: string) {
     loading: q.loading || data === null,
     /** True once this date's data has loaded. */
     ready: data !== null,
-    error: writeError ?? q.error,
+    /** Why this day's load failed (a failed write is `writeError`). */
+    error: q.error,
+    writeError,
   }
 }
 
-export type StripDay = { day: string; status: Status | null; confirmed: boolean; kcalMid: number | null }
+export type StripDay = { day: string; status: Status | null; confirmed: boolean; kcalMid: number | null; budget: number | null }
 export type WeekStrip = { weekStart: string; days: StripDay[]; balance: WeekBalanceRow | null }
 
 /** The 7 days of the week containing `anchor`, plus that week's balance. */
@@ -143,7 +149,7 @@ export function useWeekStrip(anchor: string) {
     const days = Array.from({ length: 7 }, (_, i) => {
       const day = addDays(weekStart, i)
       const r = byDay.get(day)
-      return { day, status: r?.status ?? null, confirmed: r?.confirmed === true, kcalMid: r ? num(r.kcal_mid) : null }
+      return { day, status: r?.status ?? null, confirmed: r?.confirmed === true, kcalMid: r ? num(r.kcal_mid) : null, budget: r ? num(r.budget) : null }
     })
     return { weekStart, days, balance: (check(balRes) as WeekBalanceRow | null) ?? null }
   }, [anchor])

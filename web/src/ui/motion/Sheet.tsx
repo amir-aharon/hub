@@ -198,15 +198,15 @@ export function Sheet({
           maxHeight: 'min(640px, calc(100dvh - env(safe-area-inset-top) - 16px))',
           ...(wide ? { left: '50%', width: 480, marginLeft: -240 } : { left: 8, right: 8 }),
         }}
-        className="fixed bottom-2 z-50 flex select-none flex-col overflow-hidden rounded-[40px] border-t-[0.5px] border-white/[0.16] bg-[rgba(44,44,46,.96)] px-[18px] pb-[max(20px,env(safe-area-inset-bottom))] pt-2 shadow-[0_24px_70px_rgba(0,0,0,.7)] outline-none backdrop-blur-[30px] backdrop-saturate-[1.6] reduced-transparency:bg-[#1C1C1E] reduced-transparency:backdrop-blur-none"
+        className="fixed bottom-2 z-50 flex flex-col overflow-hidden rounded-[40px] border-t-[0.5px] border-white/[0.16] bg-[rgba(44,44,46,.96)] px-[18px] pb-[max(20px,env(safe-area-inset-bottom))] pt-2 shadow-[0_24px_70px_rgba(0,0,0,.7)] outline-none backdrop-blur-[30px] backdrop-saturate-[1.6] reduced-transparency:bg-[#1C1C1E] reduced-transparency:backdrop-blur-none"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
       >
-        <div className="mx-auto h-[5px] w-9 shrink-0 rounded-[3px] bg-[rgba(235,235,245,.3)]" />
+        <div className="mx-auto h-[5px] w-9 shrink-0 select-none rounded-[3px] bg-[rgba(235,235,245,.3)]" />
         {title && (
-          <h2 id={titleId} className="mt-3 shrink-0 px-1 text-[22px] font-bold leading-7">
+          <h2 id={titleId} className="mt-3 shrink-0 select-none px-1 text-[22px] font-bold leading-7">
             {title}
           </h2>
         )}

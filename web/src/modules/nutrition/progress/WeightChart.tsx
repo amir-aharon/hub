@@ -135,6 +135,8 @@ export const WeightChart = forwardRef<
   // Scrub: pointer down (or a hovering mouse) picks the nearest day; release springs back.
   const svgRef = useRef<SVGSVGElement>(null)
   const down = useRef(false)
+  /** Touch/pen: where the press started; the scrub begins only on horizontal intent. */
+  const start = useRef<{ x: number; y: number } | null>(null)
   const at = (e: ReactPointerEvent) => {
     const el = svgRef.current
     if (!el) return
@@ -147,6 +149,7 @@ export const WeightChart = forwardRef<
   }
   const finish = () => {
     down.current = false
+    start.current = null
     onScrub(null)
   }
 
@@ -172,11 +175,24 @@ export const WeightChart = forwardRef<
           role="img"
           aria-label="Weight chart: drag to see a day"
           onPointerDown={(e) => {
-            down.current = true
-            e.currentTarget.setPointerCapture(e.pointerId)
-            at(e)
+            if (e.pointerType === 'mouse') {
+              down.current = true
+              e.currentTarget.setPointerCapture(e.pointerId)
+              at(e)
+            } else start.current = { x: e.clientX, y: e.clientY }
           }}
           onPointerMove={(e) => {
+            if (!down.current && start.current) {
+              // A vertical drag is a page scroll: leave the ring alone.
+              const dx = Math.abs(e.clientX - start.current.x)
+              const dy = Math.abs(e.clientY - start.current.y)
+              if (dx > 6 && dx > dy) {
+                down.current = true
+                e.currentTarget.setPointerCapture(e.pointerId)
+                at(e)
+              }
+              return
+            }
             if (down.current || e.pointerType === 'mouse') at(e)
           }}
           onPointerUp={finish}
