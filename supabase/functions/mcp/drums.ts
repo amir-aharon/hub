@@ -157,10 +157,18 @@ export function registerDrumsTools(server: McpServer) {
       ...d.activeRows.map((a) => ({ id: a.skill_id, name: a.name, category: a.category, state: a.state })),
       ...d.explorable.filter((s) => !d.activeRows.some((a) => a.skill_id === s.id)),
     ];
-    if (candidates.length === 0) return fail("No skills this month yet. Pick them in the site first.");
-    const m = matchByName(candidates, skill);
+    const past = date !== undefined && date < d.today;
+    if (candidates.length === 0 && !past) return fail("No skills this month yet. Pick them in the site first.");
+    let m = matchByName(candidates, skill);
+    // A past day may belong to an earlier month (e.g. before today's review): look in the
+    // whole pool and let the database apply that day's rules.
+    if (!m.ok && past) {
+      const pool = must(await drm().from("skills").select("id,name,category,state").eq("user_id", OWNER_ID)) as Skill[];
+      const earlier = matchByName(pool, skill);
+      if (earlier.ok) m = earlier;
+    }
     if (!m.ok) return fail(`${m.error}. Nothing was logged.`);
-    const steps = d.steps.get(m.item.id) ?? [];
+    const steps = d.steps.get(m.item.id) ?? (await stepsOf([m.item.id])).get(m.item.id) ?? [];
     let stepId: number | null = null;
     if (step !== undefined && step !== "") {
       const s = matchStep(steps, step);
