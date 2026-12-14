@@ -43,7 +43,7 @@ Review the brief before going further.
 
 - A folder at `web/src/modules/<module>`, using only the shared UI kit and the Supabase client.
 - Build the screen from the brief, phone first. Every element must answer the module's question.
-- Charts: one charting library across the whole site, kept simple and legible.
+- Follow [design-rules.md](design-rules.md): look, motion, layout, states and charts (hand-drawn SVG, no charting library).
 - If it belongs on the home screen, expose a small view for the Scriptable widget.
 
 ## 5. Nudges
