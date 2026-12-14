@@ -29,13 +29,13 @@ export const OUTCOME_LABEL: Record<Outcome, string> = {
   backlog: 'Back to backlog',
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+export const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 /** '2026-12-14' -> 'Dec 14' */
 export function shortDate(iso: string): string {
   const [, m, d] = iso.split('-').map(Number)
-  return `${MONTHS[m - 1]} ${d}`
+  return `${MONTHS_SHORT[m - 1]} ${d}`
 }
 
 /** '2026-12-01' -> 'December' */
@@ -45,7 +45,7 @@ export function monthName(iso: string): string {
 
 /** '2026-10-01' -> 'Oct' */
 export function monthShort(iso: string): string {
-  return MONTHS[Number(iso.split('-')[1]) - 1]
+  return MONTHS_SHORT[Number(iso.split('-')[1]) - 1]
 }
 
 /** Range like 'Dec 26–27' or 'Jan 31–Feb 1'. */

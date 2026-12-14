@@ -157,12 +157,15 @@ export function useRecent(limit = 5) {
   }, [limit])
 }
 
-/** Hit or miss per category for every day from `from` to `to` (inclusive), oldest first. */
+/**
+ * The played days (hit only) per category from `from` to `to` (inclusive), oldest first.
+ * Misses are left out: a year of all three categories would pass the API's 1000-row limit.
+ */
 export function useCategoryDaysRange(from: string | null, to: string | null) {
   return useQuery(async () => {
     if (!from || !to) return [] as CategoryDay[]
     const rows = check(await drums().from('category_days').select('day,category,hit')
-      .gte('day', from).lte('day', to).order('day'))
+      .eq('hit', true).gte('day', from).lte('day', to).order('day'))
     return (rows ?? []) as CategoryDay[]
   }, [from, to])
 }

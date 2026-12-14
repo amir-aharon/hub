@@ -2,7 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import Today from './today/Today'
 import Skills from './skills/Skills'
 import Songs from './songs/Songs'
-import Year from './Year'
+import Year from './year/Year'
 import Review from './Review'
 
 export default function DrumsRoutes() {
