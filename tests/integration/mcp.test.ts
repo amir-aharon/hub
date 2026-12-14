@@ -31,10 +31,10 @@ afterAll(async () => {
 });
 
 describe("mcp connector", () => {
-  it("lists exactly the 17 tools", async () => {
+  it("lists exactly the 18 tools", async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
-      "delete_food_entry", "get_progress", "get_today", "get_week", "log_food", "log_weight",
+      "delete_food_entry", "get_progress", "get_today", "get_week", "list_pending_food", "log_food", "log_weight",
       "manage_product", "set_setting", "set_target", "tag_day", "update_food_entry",
       "add_skill", "delete_session", "get_drums", "log_session", "update_session", "update_skill",
     ].sort());
@@ -85,6 +85,34 @@ describe("mcp connector", () => {
 
   it("rejects a bad timezone", async () => {
     expect((await call("set_setting", { key: "timezone", value: "Mars/Olympus" })).isError).toBe(true);
+  });
+
+  it("list_pending_food returns the seeded pending entry", async () => {
+    const rows = JSON.parse(text(await call("list_pending_food")));
+    expect(rows.map((r: { description: string }) => r.description)).toContain("late lunch at a cafe, not estimated yet");
+    expect(rows[0]).toMatchObject({ id: expect.any(Number), eaten_on: expect.any(String) });
+  });
+
+  it("update_food_entry on a pending entry needs all three numbers, then makes it an estimate", async () => {
+    const id = Number(sql(`insert into nutrition.food_entries (user_id, eaten_on, description, servings, kind)
+      values ('${OWNER_ID}', current_date, 'test pending meal', 1, 'pending') returning id`).split("\n")[0]);
+    const kind = () => sql(`select kind from nutrition.food_entries where id = ${id}`);
+    const r = await call("update_food_entry", { id, kcal_low: 500 });
+    expect(r.isError).toBe(true);
+    expect(text(r)).toContain("a meal to estimate needs kcal_low, kcal_high and protein_g together");
+    expect(kind()).toBe("pending");
+    const ok = await call("update_food_entry", { id, kcal_low: 500, kcal_high: 700, protein_g: 30 });
+    expect(ok.isError).toBeFalsy();
+    expect(kind()).toBe("estimate");
+    expect(JSON.parse(text(await call("list_pending_food"))).map((x: { id: number }) => x.id)).not.toContain(id);
+    sql(`delete from nutrition.food_entries where id = ${id}`);
+  });
+
+  it("set_target accepts pace_tolerance_kg_per_week", async () => {
+    const r = await call("set_target", { key: "pace_tolerance_kg_per_week", value: 0.3 });
+    expect(r.isError).toBeFalsy();
+    expect(text(r)).toContain("pace_tolerance_kg_per_week = 0.3");
+    expect(sql(`select value from core.targets where user_id = '${OWNER_ID}' and key = 'pace_tolerance_kg_per_week' order by valid_from desc limit 1`)).toBe("0.3");
   });
 
   it("returns 404 for a wrong secret", async () => {
