@@ -1,6 +1,6 @@
 # Nutrition web app redesign: brainstorm handoff
 
-Status: brainstorming in progress, paused 2026-12-12. Direction chosen and prototyped; **no design doc written or approved yet**, so nothing gets built until that happens.
+Status: done. Brainstorm finished 2026-12-14; the approved design is [2026-12-12-nutrition-redesign-design.md](2026-12-12-nutrition-redesign-design.md) and the reference demo is [2026-12-14-nutrition-redesign-demo.html](2026-12-14-nutrition-redesign-demo.html).
 Scope: the nutrition module's web app only (Today and Progress). A hub-wide "today" screen gathering every module is out of scope for now (Amir: "irrelevant for now, there will be in future").
 
 ## How to resume
