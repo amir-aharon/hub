@@ -251,7 +251,7 @@ Keys: goal_weight_kg, target_rate_kg_per_week (POSITIVE kg lost per week, e.g. 0
     const [{ data: balance }, { data: days }, { data: entries }] = await Promise.all([
       nut().from("week_balance").select("*").eq("user_id", OWNER_ID).eq("week_start", ws).maybeSingle(),
       nut().from("daily_summary").select("*").eq("user_id", OWNER_ID).gte("day", ws).lte("day", end).order("day"),
-      nut().from("food_entries").select("id,eaten_on,description,kcal_low,kcal_high,protein_g").eq("user_id", OWNER_ID).gte("eaten_on", ws).lte("eaten_on", end).order("logged_at"),
+      nut().from("food_entries").select("id,eaten_on,kind,description,kcal_low,kcal_high,protein_g").eq("user_id", OWNER_ID).gte("eaten_on", ws).lte("eaten_on", end).order("logged_at"),
     ]);
     return json({ week_start: ws, balance, days, entries });
   }));
