@@ -17,6 +17,7 @@ import { FoodLog } from './FoodLog'
 import type { LogRow } from './FoodLog'
 import { FoodSheet, entryProductName } from './FoodSheet'
 import type { AddItems, SheetMode } from './FoodSheet'
+import { TagTile } from './TagTile'
 import { WeekStrip } from './WeekStrip'
 import { CYAN, GREEN, ORANGE, ZERO, addChange, changeOf, entryNums, fmt, longDate, pendingText, weekday } from './util'
 
@@ -77,6 +78,10 @@ function Day({ today, date }: { today: string; date: string }) {
   // The ring reading resets to kcal on every day change.
   const [ring, setRing] = useState<{ date: string; mode: RingMode }>({ date, mode: 'kcal' })
   const mode: RingMode = ring.date === date ? ring.mode : 'kcal'
+
+  // The day the tag tile is on; the strip outlines it while it differs from the viewed day.
+  const [tagged, setTagged] = useState<{ viewed: string; day: string } | null>(null)
+  const tagDay = tagged && tagged.viewed === date ? tagged.day : null
 
   // ---- navigation ----
   const firstDay = first.data ?? null
@@ -267,7 +272,7 @@ function Day({ today, date }: { today: string; date: string }) {
         )}
       </div>
 
-      <WeekStrip strip={strip.data} selected={date} today={today} firstDay={firstDay} budget={budget} onPick={pick} />
+      <WeekStrip strip={strip.data} selected={date} today={today} firstDay={firstDay} budget={budget} outlined={tagDay !== date ? tagDay : null} onPick={pick} />
 
       <motion.div style={{ x: pager.x, opacity: pager.opacity }}>
         {firstRun && (
@@ -328,7 +333,13 @@ function Day({ today, date }: { today: string; date: string }) {
         </div>
 
         <div className="mt-3 flex flex-col gap-3">
-          {/* TASK 7 SLOT: <TagTile /> goes here (Tag the day). */}
+          <TagTile
+            viewedDay={date}
+            today={today}
+            revision={day.summary ? `${day.summary.status}|${day.summary.kcal_mid}|${day.summary.pending_count}` : ''}
+            onDayChange={(d) => setTagged({ viewed: date, day: d })}
+            onTagged={() => strip.reload()}
+          />
           <FoodLog
             rows={rows}
             tz={tz}
