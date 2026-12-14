@@ -13,8 +13,8 @@ select is((select kcal_mid from nutrition.today where user_id = :u), 0::numeric,
 select is((select space_left from nutrition.today where user_id = :u), 2000::numeric, 'today: space left = budget when nothing logged');
 
 -- check constraint
-select throws_ok($$insert into nutrition.food_entries (user_id, eaten_on, description, kcal_low, kcal_high, kind)
-  values ('00000000-0000-0000-0000-000000000002', current_date, 'x', 900, 700, 'estimate')$$, '23514', null, 'kcal_low > kcal_high rejected');
+select throws_ok($$insert into nutrition.food_entries (user_id, eaten_on, description, kcal_low, kcal_high, protein_g, kind)
+  values ('00000000-0000-0000-0000-000000000002', current_date, 'x', 900, 700, 1, 'estimate')$$, '23514', null, 'kcal_low > kcal_high rejected');
 select throws_ok($$insert into nutrition.weigh_ins (user_id, weight_kg, source)
   values ('00000000-0000-0000-0000-000000000002', 821, 'chat')$$, '23514', null, 'weight 821 rejected');
 
