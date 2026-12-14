@@ -16,6 +16,10 @@ Status: **design approved, plan written, build not started.** Paused waiting for
   - Phase 3: tests, only when Amir asks.
 - **Older brainstorm handoff** (history only, marked done): [../specs/2026-12-12-nutrition-redesign-handoff.md](../specs/2026-12-12-nutrition-redesign-handoff.md)
 
+## Update 2026-12-14 (later the same day)
+
+The branch was rebased onto `drums-mcp` (drums v1.1 chat tools: live in production, not yet merged). Our migration is renumbered to `20261214000012`, because `…000011` is the drums one already applied in production. Never deploy `mcp` from a branch without the drums tools. Merge order: drums-mcp first. The plan's Global Constraints and Task 11 Step 0 say this.
+
 ## The one open question
 
 **Which way to build Phase 1?** Asked, not yet answered.

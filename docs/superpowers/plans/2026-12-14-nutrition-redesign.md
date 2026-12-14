@@ -16,7 +16,8 @@
 
 - **Paths differ from the spec.** Since the spec was written, main gained a module switcher (Nutrition | Drums), and nutrition lives under `/nutrition`. Routes: `/nutrition` (Today), `/nutrition/day/:date` (a past day, `YYYY-MM-DD`), `/nutrition/progress`, `/nutrition/plan`. `/nutrition/edit` and the old `/edit` redirect to `/nutrition/plan`. Tabs, in order: **Today · Progress · Plan**.
 - Don't touch the drums module's pages. The shared frame in `Shell.tsx` (module switcher header, bottom tab bar) is restyled for both modules. **(call)** It's one component, and two looks side by side would be odd.
-- Never edit applied migrations. New files start at `supabase/migrations/20261214000011_…`.
+- Never edit applied migrations. `20261214000011_drums_owner_saves.sql` (drums v1.1) is already applied in production, so ours is `supabase/migrations/20261214000012_nutrition_redesign.sql`.
+- **Branch base:** this branch sits on `drums-mcp` (drums v1.1 chat tools, live in production, not yet merged to main). `tools.ts` there already imports `fail`, `guard`, `json`, `ok` from `./result.ts` and calls `registerDrumsTools(server)`; keep both. **Never deploy `mcp` from a branch without the drums tools**: production would lose them. Merge order: `drums-mcp` into main first, then this branch.
 - "Today" is always `core.local_today` (web: `fetchLocalToday()`), never the browser clock.
 - The views are the single source of KPIs. There are two exceptions only: the optimistic ring adjustment after a write (Task 5), and the scrub, which reads past rows.
 - Colours: background `#000`, tiles `#1C1C1E`, accent green `#30D158`, orange `#FF9F0A` (surplus, off pace, pending), cyan `#64D2FF` (protein, weight line), destructive `#FF453A`. Status always also shows by shape: solid = tagged/eaten, dashed = estimate/pending.
@@ -67,7 +68,7 @@ These are the cases the spec implies that are most likely to bite. Their tests a
 ### Task 1: Database: pending meals and the two-way off-pace rule
 
 **Files:**
-- Create: `supabase/migrations/20261214000011_nutrition_redesign.sql`
+- Create: `supabase/migrations/20261214000012_nutrition_redesign.sql`
 - Modify: `supabase/seed.sql` (add one pending entry today, and a `pace_tolerance_kg_per_week` target of 0.25)
 - Modify: `docs/modules/nutrition.md` (Budget check section, `food_entries` kinds, targets list: match the spec's "Off pace" and "Meals to estimate")
 
@@ -330,6 +331,7 @@ Run `npm --prefix web run build` (passes) and `npm run web:dev`, and give Amir t
 
 ### Task 11: Ship
 
+- [ ] **Step 0:** Check that `drums-mcp` is merged into main (`git branch --merged main | grep drums-mcp`). If it isn't, stop and tell Amir: the drums v1.1 tests and merge come first. Then rebase this branch onto main.
 - [ ] **Step 1:** `npx supabase db push --remote --yes` (the one new migration, never the seed).
 - [ ] **Step 2:** `npx supabase functions deploy mcp widget --remote=pnsgmaraqepkoizpsaeg --no-verify-jwt --yes` (the status line and warnings changed).
 - [ ] **Step 3:** `npm --prefix web run build && npx wrangler pages deploy web/dist --project-name amiraharon-hub --branch main`
