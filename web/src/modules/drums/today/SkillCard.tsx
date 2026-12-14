@@ -73,7 +73,7 @@ export function SkillCard({
     <button type="button" onClick={onTap} className="press block w-full rounded-[22px] bg-[#1C1C1E] p-4 text-left" data-category={s.category}>
       <div className="flex items-center gap-3.5">
         <div className="h-[78px] min-w-0 flex-1 overflow-hidden">
-          <div className="text-[13px] font-semibold uppercase leading-[18px] tracking-[.02em]" style={{ color }}>
+          <div className="truncate text-[13px] font-semibold uppercase leading-[18px] tracking-[.02em]" style={{ color }}>
             {CATEGORY_LABEL[s.category]}
             {done && s.category_exploring ? ' · exploring' : ''}
           </div>

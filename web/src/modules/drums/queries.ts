@@ -145,14 +145,17 @@ export function useRecent(limit = 5) {
 
 /**
  * The played days (hit only) per category from `from` to `to` (inclusive), oldest first.
- * Misses are left out: a year of all three categories would pass the API's 1000-row limit.
+ * One request per category (at most 366 rows each), so a year never reaches the API's 1000-row limit.
  */
 export function useCategoryDaysRange(from: string | null, to: string | null) {
   return useQuery(async () => {
     if (!from || !to) return [] as CategoryDay[]
-    const rows = check(await drums().from('category_days').select('day,category,hit')
-      .eq('hit', true).gte('day', from).lte('day', to).order('day'))
-    return (rows ?? []) as CategoryDay[]
+    const parts = await Promise.all(
+      (['technique', 'coordination', 'time_feel'] as const).map(async (category) =>
+        check(await drums().from('category_days').select('day,category,hit')
+          .eq('category', category).eq('hit', true).gte('day', from).lte('day', to).order('day')) ?? []),
+    )
+    return parts.flat() as CategoryDay[]
   }, [from, to])
 }
 
