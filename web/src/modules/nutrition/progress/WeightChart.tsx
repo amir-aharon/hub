@@ -147,6 +147,13 @@ export const WeightChart = forwardRef<
     const i = Math.max(0, Math.min(n - 1, cur.indexAt(px)))
     if (i !== scrub) onScrub(i)
   }
+  const capture = (e: ReactPointerEvent<SVGSVGElement>) => {
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId)
+    } catch {
+      // No active pointer (synthetic events): the scrub still works without capture.
+    }
+  }
   const finish = () => {
     down.current = false
     start.current = null
@@ -177,7 +184,7 @@ export const WeightChart = forwardRef<
           onPointerDown={(e) => {
             if (e.pointerType === 'mouse') {
               down.current = true
-              e.currentTarget.setPointerCapture(e.pointerId)
+              capture(e)
               at(e)
             } else start.current = { x: e.clientX, y: e.clientY }
           }}
@@ -188,7 +195,7 @@ export const WeightChart = forwardRef<
               const dy = Math.abs(e.clientY - start.current.y)
               if (dx > 6 && dx > dy) {
                 down.current = true
-                e.currentTarget.setPointerCapture(e.pointerId)
+                capture(e)
                 at(e)
               }
               return
