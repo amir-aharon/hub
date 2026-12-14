@@ -2,7 +2,8 @@
 
 export type ModuleId = 'nutrition' | 'drums'
 
-export type Tab = { to: string; label: string; icon: string }
+/** `icon` is a 24-grid path; `iconInner` is raw SVG markup on a 28-grid (static, trusted constants). */
+export type Tab = { to: string; label: string; icon?: string; iconInner?: string }
 
 export type ModuleDef = { id: ModuleId; label: string; base: string; tabs: Tab[] }
 
@@ -12,9 +13,9 @@ export const MODULES: ModuleDef[] = [
     label: 'Nutrition',
     base: '/nutrition',
     tabs: [
-      { to: '/nutrition', label: 'Today', icon: 'M12 3v2m0 14v2m9-9h-2M5 12H3m15.4-6.4-1.4 1.4M7 17l-1.4 1.4m12.8 0L17 17M7 7 5.6 5.6M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z' },
-      { to: '/nutrition/progress', label: 'Progress', icon: 'M3 17l6-6 4 4 8-8M15 7h6v6' },
-      { to: '/nutrition/edit', label: 'Edit', icon: 'M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4' },
+      { to: '/nutrition', label: 'Today', iconInner: '<circle cx="14" cy="14" r="9.5"/><circle cx="14" cy="14" r="4.5"/>' },
+      { to: '/nutrition/progress', label: 'Progress', iconInner: '<path d="M4 8l6.5 6 4.5-3.5L24 18"/><path d="M18 18h6v-6"/>' },
+      { to: '/nutrition/plan', label: 'Plan', iconInner: '<path d="M6 8h16M6 14h16M6 20h16"/><circle cx="10" cy="8" r="2" fill="#000"/><circle cx="18" cy="14" r="2" fill="#000"/><circle cx="12" cy="20" r="2" fill="#000"/>' },
     ],
   },
   {

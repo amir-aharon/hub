@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant reduced-transparency (@media (prefers-reduced-transparency: reduce));
+
 :root {
   color-scheme: dark;
 }
@@ -8,7 +10,7 @@ html,
 body,
 #root {
   min-height: 100%;
-  background: #0a0a0b;
+  background: #000;
 }
 
 body {
