@@ -99,8 +99,8 @@ begin
           pos := pos - 1;
         end if;
         select id into step from drums.skill_steps where skill_id = r.skill_id and position = pos;
-        insert into drums.sessions (user_id, played_on, skill_id, step_id, minutes, note)
-        values (u, d, r.skill_id, step, 10 + 5 * (i % 5),
+        insert into drums.sessions (user_id, played_on, skill_id, step_id, note)
+        values (u, d, r.skill_id, step,
                 case when i % 5 = 0 then 'weak day, went back a step'
                      when i % 7 = 0 then 'solid by the end' end);
       end if;
@@ -109,13 +109,13 @@ begin
   end loop;
 
   -- Exploring technique after Singles was done (t - 10).
-  insert into drums.sessions (user_id, played_on, skill_id, step_id, minutes, note)
-  select u, v.d, s.id, null, v.m, v.note
+  insert into drums.sessions (user_id, played_on, skill_id, step_id, note)
+  select u, v.d, s.id, null, v.note
   from (values
-    (t - 8, 'RLRK fills', 15, 'fun, sloppy'),
-    (t - 5, 'RLRK fills', 10, null),
-    (t - 3, 'Paradiddles 140', 10, 'paradiddle-diddles')
-  ) as v(d, name, m, note)
+    (t - 8, 'RLRK fills', 'fun, sloppy'),
+    (t - 5, 'RLRK fills', null::text),
+    (t - 3, 'Paradiddles 140', 'paradiddle-diddles')
+  ) as v(d, name, note)
   join drums.skills s on s.user_id = u and s.name = v.name;
 
   -- Songs
