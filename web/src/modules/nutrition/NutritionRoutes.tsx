@@ -1,46 +1,61 @@
-import type { ReactNode } from 'react'
-import { Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useWide } from '../../ui/useWide'
+import { Sheet } from '../../ui/motion'
 import { DayView } from './day/DayView'
 import { Progress } from './progress/Progress'
-import Plan from './plan/Plan'
+import Plan, { PlanList } from './plan/Plan'
 
+const DAY = /^day\/([^/]+)$/
 
-/** Laptop width: the day on the left in a phone-width column, Progress filling the rest. */
-function Split({ day }: { day: ReactNode }) {
+/**
+ * One component for every nutrition page, so nothing remounts when the route changes:
+ * the day view (and its slide) survives Today <-> past day on the phone, and on a laptop
+ * (>= 900 px) the day column stays mounted while Progress and the Plan sheet come and go.
+ * Phone: Today / past day, Progress and Plan are separate pages. Laptop: the day (today, or
+ * the day:date route's day) in a 400 px column, Progress filling the rest; /plan also opens
+ * the Plan sheet over it.
+ */
+function Nutrition() {
+  const rest = (useParams()['*'] ?? '').replace(/\/$/, '')
+  const wide = useWide()
+  const navigate = useNavigate()
+  const { key } = useLocation()
+
+  const dayMatch = DAY.exec(rest)
+  const isDay = rest === '' || dayMatch !== null
+  const date = dayMatch ? dayMatch[1] : undefined
+  if (!isDay && rest !== 'progress' && rest !== 'plan') return <Navigate to="/nutrition" replace />
+
+  const planOpen = rest === 'plan'
+  // Closing the sheet goes back when the app has history, else to Progress.
+  const closePlan = () => (key !== 'default' ? navigate(-1) : navigate('/nutrition/progress', { replace: true }))
+
+  if (!wide) {
+    if (isDay) return <DayView date={date} />
+    return rest === 'progress' ? <Progress /> : <Plan />
+  }
   return (
-    <div className="flex items-start">
-      <div className="w-[384px] shrink-0 border-r-[0.5px] border-[rgba(84,84,88,.5)] pr-4">{day}</div>
-      <div className="min-w-0 flex-1 pl-7">
-        <Progress wide />
+    <>
+      <div className="flex items-start">
+        <div className="w-[400px] shrink-0 border-r-[0.5px] border-[rgba(84,84,88,.5)] pr-4">
+          <DayView date={date} />
+        </div>
+        <div className="min-w-0 flex-1 pl-7">
+          <Progress wide onPlan={() => navigate('/nutrition/plan')} />
+        </div>
       </div>
-    </div>
+      <Sheet open={planOpen} onClose={closePlan}>
+        <PlanList inSheet onDone={closePlan} />
+      </Sheet>
+    </>
   )
 }
-
-// One component type for Today and past days, so the day view (and its slide) survives the route change.
-function DayRoute() {
-  const { date } = useParams()
-  const wide = useWide()
-  const day = <DayView date={date} />
-  return wide ? <Split day={day} /> : day
-}
-
-function ProgressRoute() {
-  const wide = useWide()
-  return wide ? <Split day={<DayView />} /> : <Progress />
-}
-
 
 export default function NutritionRoutes() {
   return (
     <Routes>
-      <Route index element={<DayRoute />} />
-      <Route path="day/:date" element={<DayRoute />} />
-      <Route path="progress" element={<ProgressRoute />} />
-      <Route path="plan" element={<Plan />} />
       <Route path="edit" element={<Navigate to="/nutrition/plan" replace />} />
-      <Route path="*" element={<Navigate to="/nutrition" replace />} />
+      <Route path="*" element={<Nutrition />} />
     </Routes>
   )
 }

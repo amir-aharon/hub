@@ -19,7 +19,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 /** 0.6 -> "0.6", 0.25 -> "0.25" (numeric columns may arrive as strings). */
 const plain = (v: number) => String(Number(v.toFixed(3)))
 
-export function Progress({ wide = false }: { wide?: boolean }) {
+export function Progress({ wide = false, onPlan }: { wide?: boolean; onPlan?: () => void }) {
   const today = useLocalToday()
   const progress = useProgress()
   const series = useWeightSeries()
@@ -33,12 +33,13 @@ export function Progress({ wide = false }: { wide?: boolean }) {
     <div>
       {!ready ? (
         <>
-          <Header kicker="The cut" />
+          <Header kicker="The cut" onPlan={onPlan} />
           {error && <p className="pt-2 text-[15px] text-[#FF453A]">{error}</p>}
         </>
       ) : (
         <Loaded
           wide={wide}
+          onPlan={onPlan}
           today={today.data!}
           p={progress.data ?? null}
           series={series.data!}
@@ -52,12 +53,27 @@ export function Progress({ wide = false }: { wide?: boolean }) {
 
 export default Progress
 
-function Header({ kicker }: { kicker: string }) {
+function Header({ kicker, onPlan }: { kicker: string; onPlan?: () => void }) {
   return (
-    <>
-      <div className={`text-[13px] font-semibold uppercase leading-[18px] tracking-[.02em] ${t2}`}>{kicker}</div>
-      <h1 className="m-0 mb-2.5 mt-0.5 text-[34px] font-bold leading-[41px] tracking-[-0.022em]">Progress</h1>
-    </>
+    <div className="flex items-end justify-between">
+      <div>
+        <div className={`text-[13px] font-semibold uppercase leading-[18px] tracking-[.02em] ${t2}`}>{kicker}</div>
+        <h1 className="m-0 mb-2.5 mt-0.5 text-[34px] font-bold leading-[41px] tracking-[-0.022em]">Progress</h1>
+      </div>
+      {onPlan && (
+        <button
+          type="button"
+          aria-label="Plan"
+          onClick={onPlan}
+          className="press mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-[rgba(120,120,128,.24)]"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#30D158" strokeWidth="2" aria-hidden>
+            <circle cx="12" cy="12" r="3.2" />
+            <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" />
+          </svg>
+        </button>
+      )}
+    </div>
   )
 }
 
@@ -100,6 +116,7 @@ function cutOf(p: ProgressRow | null): Cut | null {
 
 function Loaded({
   wide,
+  onPlan,
   today,
   p,
   series,
@@ -107,6 +124,7 @@ function Loaded({
   warnings,
 }: {
   wide: boolean
+  onPlan?: () => void
   today: string
   p: ProgressRow | null
   series: WeightDailyRow[]
@@ -117,7 +135,7 @@ function Loaded({
   if (!cut || cut.start > today) {
     return (
       <>
-        <Header kicker="The cut" />
+        <Header kicker="The cut" onPlan={onPlan} />
         <div className="flex flex-col items-start gap-2.5 rounded-[22px] bg-[#1C1C1E] p-4">
           <h2 className="m-0 text-xl font-bold leading-[25px] tracking-[-0.012em]">Set your goal to start</h2>
           <div className={`text-[13px] leading-[18px] ${t2}`}>
@@ -130,12 +148,13 @@ function Loaded({
       </>
     )
   }
-  return <CutView cut={cut} wide={wide} today={today} series={series} pace={pace} warnings={warnings} />
+  return <CutView cut={cut} wide={wide} onPlan={onPlan} today={today} series={series} pace={pace} warnings={warnings} />
 }
 
 function CutView({
   cut,
   wide,
+  onPlan,
   today,
   series,
   pace,
@@ -143,6 +162,7 @@ function CutView({
 }: {
   cut: Cut
   wide: boolean
+  onPlan?: () => void
   today: string
   series: WeightDailyRow[]
   pace: PaceRow[]
@@ -286,7 +306,7 @@ function CutView({
 
   return (
     <>
-      <Header kicker={`The cut · week ${week}`} />
+      <Header kicker={`The cut · week ${week}`} onPlan={onPlan} />
       <div className={wide ? 'flex items-center gap-6' : ''}>
         <div className={wide ? 'flex-none' : 'mb-3 flex justify-center'}>
           <GoalRing
