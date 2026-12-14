@@ -20,6 +20,7 @@ export type TodayRow = {
   space_left_high: Num
   protein_g: Num
   protein_target: Num
+  pending_count: Num
 }
 
 export type DailySummaryRow = {
@@ -33,6 +34,7 @@ export type DailySummaryRow = {
   tag_status: Status | null
   status: Status | null
   confirmed: boolean | null
+  pending_count: Num
 }
 
 export type WeekBalanceRow = {
@@ -56,6 +58,35 @@ export type ProgressRow = {
   start_date: string | null
   start_weight: Num
   budget_hint_kcal: Num
+  pace_tolerance: Num
+  off_pace: 'slow' | 'fast' | null
+}
+
+export type FoodKind = 'product' | 'estimate' | 'pending'
+
+/** A food_entries row. Pending entries have all three numbers null. */
+export type FoodEntry = {
+  id: number
+  eaten_on: string
+  logged_at: string
+  description: string
+  product_id: number | null
+  kind: FoodKind
+  servings: Num
+  kcal_low: Num
+  kcal_high: Num
+  protein_g: Num
+}
+
+export const FOOD_COLUMNS = 'id, eaten_on, logged_at, description, product_id, kind, servings, kcal_low, kcal_high, protein_g'
+
+export type ProductRow = {
+  id: number
+  name: string
+  aliases: string[] | null
+  kcal_per_serving: Num
+  protein_g_per_serving: Num
+  active: boolean
 }
 
 export type WeightDailyRow = { day: string; weight_kg: Num; avg_7d: Num }
