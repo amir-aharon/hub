@@ -1,7 +1,7 @@
 // Read hooks over the nutrition views. RLS scopes every row to the signed-in user,
 // so no user filter is sent. Views are the contract (plan Tasks 1–3 "Interfaces").
 import { core, nutrition } from '../../lib/supabase'
-import { check, useQuery, userId } from '../../lib/query'
+import { check, fetchLocalToday, useQuery, userId } from '../../lib/query'
 import { addDays } from '../../lib/format'
 
 // ---- row types (numeric columns may arrive as number or string; format.num() handles both) ----
@@ -159,4 +159,27 @@ export function useWarnings() {
     const rows = check(await nutrition().from('warnings').select('*').order('priority')) as WarningRow[] | null
     return rows ?? []
   })
+}
+
+/** All products (active and not), by name. The + sheet shows the active ones. */
+export function useProducts() {
+  return useQuery(async () => {
+    const rows = check(
+      await nutrition().from('products').select('id, name, aliases, kcal_per_serving, protein_g_per_serving, active').order('name'),
+    ) as ProductRow[] | null
+    return rows ?? []
+  })
+}
+
+/** The earliest day with a daily_summary row (the day swipe's lower bound), or null when there is none. */
+export function useFirstDay() {
+  return useQuery(async () => {
+    const r = check(await nutrition().from('daily_summary').select('day').order('day').limit(1).maybeSingle()) as { day: string } | null
+    return r?.day ?? null
+  })
+}
+
+/** core.local_today, as a hook. */
+export function useLocalToday() {
+  return useQuery(() => fetchLocalToday())
 }

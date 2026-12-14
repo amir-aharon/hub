@@ -75,7 +75,7 @@ export async function addMeal(day: string, meal: MealValue): Promise<void> {
   check(await nutrition().from('food_entries').insert({ eaten_on: day, servings: 1, ...row }))
 }
 
-export type EntryPatch = { description?: string; kcal_low?: number; kcal_high?: number; protein_g?: number }
+export type EntryPatch = { description?: string; servings?: number; kcal_low?: number; kcal_high?: number; protein_g?: number }
 
 export async function updateEntry(id: number, patch: EntryPatch): Promise<void> {
   const cur = check(await nutrition().from('food_entries').select('kind').eq('id', id).maybeSingle()) as { kind: string } | null
@@ -84,6 +84,10 @@ export async function updateEntry(id: number, patch: EntryPatch): Promise<void> 
   if (patch.description !== undefined) {
     if (!patch.description.trim()) throw new Error('Description can’t be empty.')
     update.description = patch.description.trim()
+  }
+  if (patch.servings !== undefined) {
+    if (!(patch.servings > 0)) throw new Error('Servings must be more than 0.')
+    update.servings = patch.servings
   }
   const { kcal_low: lo, kcal_high: hi, protein_g: p } = patch
   const anyNum = lo !== undefined || hi !== undefined || p !== undefined

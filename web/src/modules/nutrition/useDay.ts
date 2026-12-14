@@ -1,5 +1,5 @@
 // Day model: one day's summary + entries + budget, with optimistic totals between reloads.
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { core, nutrition } from '../../lib/supabase'
 import { check, useQuery, userId } from '../../lib/query'
 import { addDays, num } from '../../lib/format'
@@ -11,6 +11,8 @@ export type LocalChange = { kcalLo: number; kcalHi: number; protein: number; pen
 export type DayTotals = { lo: number; hi: number; mid: number; protein: number; pending: number }
 
 type DayData = {
+  /** The day this snapshot was loaded for; a mismatch with `date` means it's still loading. */
+  date: string
   summary: DailySummaryRow | null
   entries: FoodEntry[]
   budget: number | null
@@ -38,7 +40,7 @@ export function useDay(date: string) {
     // A day's own budget; days with no summary row fall back to the target in force that day.
     const budget = summary ? num(summary.budget) : await targetAt(uid, 'kcal_budget_daily', date)
     const proteinTarget = await targetAt(uid, 'protein_g_daily', date)
-    return { summary, entries, budget, proteinTarget }
+    return { date, summary, entries, budget, proteinTarget }
   }, [date])
 
   // Deltas belong to the data snapshot they were applied on; a new snapshot (reload) drops them.
@@ -48,7 +50,8 @@ export function useDay(date: string) {
   })
   const [writeError, setWriteError] = useState<string | null>(null)
 
-  const data = q.data
+  // Never show another day's snapshot: until this date's data arrives, there is none.
+  const data = q.data && q.data.date === date ? q.data : null
   const d = data && local.base === data ? local.sum : { kcalLo: 0, kcalHi: 0, protein: 0, pending: 0 }
   const s = data?.summary ?? null
   const lo = (num(s?.kcal_low) ?? 0) + d.kcalLo
@@ -79,10 +82,18 @@ export function useDay(date: string) {
     [data],
   )
 
+  // q.reload changes identity every render; keep reload (and run) stable through a ref.
+  const qReload = useRef(q.reload)
+  qReload.current = q.reload
+  // Deltas stay until the fresh snapshot replaces the one they were applied on, so the
+  // ring doesn't jump back while the reload is in flight.
   const reload = useCallback(() => {
+    qReload.current()
+  }, [])
+  const resetAndReload = useCallback(() => {
     setLocal({ base: null, sum: { kcalLo: 0, kcalHi: 0, protein: 0, pending: 0 } })
-    q.reload()
-  }, [q.reload])
+    qReload.current()
+  }, [])
 
   /** Runs a write; on failure reloads (dropping deltas), sets `error`, and resolves false. */
   const run = useCallback(
@@ -93,11 +104,11 @@ export function useDay(date: string) {
         return true
       } catch (e) {
         setWriteError(e instanceof Error ? e.message : String(e))
-        reload()
+        resetAndReload()
         return false
       }
     },
-    [reload],
+    [resetAndReload],
   )
 
   return {
@@ -109,7 +120,9 @@ export function useDay(date: string) {
     apply,
     reload,
     run,
-    loading: q.loading,
+    loading: q.loading || data === null,
+    /** True once this date's data has loaded. */
+    ready: data !== null,
     error: writeError ?? q.error,
   }
 }

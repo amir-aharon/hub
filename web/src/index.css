@@ -23,3 +23,19 @@ input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* Press feedback (scale 0.96), as in the demo's .press. */
+.press {
+  transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.press:active:not(:disabled) {
+  transform: scale(0.96);
+  transition-duration: 0.06s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .press,
+  .press:active:not(:disabled) {
+    transition: none;
+    transform: none;
+  }
+}

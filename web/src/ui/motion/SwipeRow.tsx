@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react'
-import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react'
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import { SPRING, VelocityTracker, project, rubber, springFor, springTo } from './springs'
 
 /** How far an open row rests, showing Delete. */
@@ -20,6 +20,8 @@ type Drag = { id: number; sx: number; sy: number; x0: number; active: boolean; d
 export function SwipeRow({ onDelete, onTap, children }: { onDelete: () => void; onTap: () => void; children: ReactNode }) {
   const reduced = useReducedMotion()
   const x = useMotionValue(0)
+  // Hidden at rest: when the list is scaled (a sheet is up), its red edge would bleed through.
+  const delOpacity = useTransform(x, (v) => (v < -0.5 ? 1 : 0))
   const wrap = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag | null>(null)
   const tracker = useRef(new VelocityTracker())
@@ -136,14 +138,15 @@ export function SwipeRow({ onDelete, onTap, children }: { onDelete: () => void; 
 
   return (
     <div ref={wrap} className="relative overflow-hidden">
-      <button
+      <motion.button
         type="button"
         tabIndex={-1}
+        style={{ opacity: delOpacity }}
         className="absolute inset-y-0 right-0 flex w-full items-center justify-end bg-[#FF453A] pr-6 font-semibold text-white"
         onClick={() => remove()}
       >
         Delete
-      </button>
+      </motion.button>
       <motion.div
         role="button"
         tabIndex={0}
