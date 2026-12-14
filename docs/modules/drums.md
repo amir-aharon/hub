@@ -231,7 +231,7 @@ Adapted from [working-on-a-module.md](../working-on-a-module.md), since logging 
 
 ## Chat connector (v1.1)
 
-Status: built 2026-12-14 (code in `supabase/functions/mcp/drums.ts`), not deployed yet; tests to follow. Last updated: 2026-12-14.
+Status: live since 2026-12-14 (code in `supabase/functions/mcp/drums.ts`), tests included. Last updated: 2026-12-14.
 
 ### Why
 

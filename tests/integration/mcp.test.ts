@@ -163,6 +163,24 @@ describe("mcp drums tools", () => {
     expect(await activeSkill("Triplet coordination")).toBeDefined();
   });
 
+  it("get_drums lists the steps of pool skills, so they can be edited", async () => {
+    const groove = (await drums()).pool.find((s: Entry) => s.name === "7/8 groove");
+    expect(groove.steps.map((s: { title: string }) => s.title)).toEqual(["count it", "ride only", "full groove", "with fills"]);
+    expect(groove.steps[0].id).toEqual(expect.any(Number));
+  });
+
+  it("update_skill refuses step ids that aren't this skill's and keeps the steps", async () => {
+    const steps = () => sql(`select string_agg(st.title, ',' order by st.position) from drums.skill_steps st
+      join drums.skills s on s.id = st.skill_id where s.user_id = '${OWNER_ID}' and s.name = '7/8 groove'`);
+    const before = steps();
+    const r = await call("update_skill", { skill: "7/8 groove", steps: [{ id: 1, title: "count it out loud" }, { id: 2, title: "ride only" }] });
+    expect(r.isError).toBe(true);
+    expect(text(r)).toContain("count it"); // lists the real steps and their ids
+    expect(steps()).toBe(before);
+    const ok = await call("update_skill", { skill: "7/8 groove", steps: [{ title: "count it" }, { title: "with fills" }] });
+    expect(text(ok)).toBe('updated "7/8 groove". Steps: 1 count it, 2 with fills');
+  });
+
   it("log_session for yesterday on a skill that today's review sent to backlog is accepted", async () => {
     // Move every cycle back a month so the review is due, then review as the site does.
     sql(`
@@ -185,5 +203,10 @@ describe("mcp drums tools", () => {
     const r = await call("log_session", { skill: "RLKK", step: 1, minutes: 10, date: yesterday });
     expect(text(r)).toContain("RLKK linear · step 1 · 10 min · for ");
     expect(r.isError).toBeFalsy();
+
+    // An exact name from that day beats a loose match among this month's skills.
+    sql(`update drums.skills set name = 'Triplet' where user_id = '${OWNER_ID}' and name = 'RLKK linear'`);
+    const exact = await call("log_session", { skill: "triplet", step: 1, minutes: 5, date: yesterday });
+    expect(text(exact)).toContain("Triplet · step 1 · 5 min · for ");
   });
 });

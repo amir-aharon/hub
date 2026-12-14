@@ -13,5 +13,5 @@ Chat is the main way in (drums is logged in the site, or by chat since v1.1). I 
 ## Status
 
 - **Nutrition** (v1, the cut): live at https://hub.amiraharon.com. See [docs/modules/nutrition.md](docs/modules/nutrition.md#running-it).
-- **Drums** (v1, the practice system): live at https://hub.amiraharon.com/drums, logged in the site or by chat (v1.1 chat tools: built, deploying). See [docs/modules/drums.md](docs/modules/drums.md#running-it).
+- **Drums** (v1, the practice system): live at https://hub.amiraharon.com/drums, logged in the site or by chat (chat tools since v1.1). See [docs/modules/drums.md](docs/modules/drums.md#running-it).
 - Other modules: shaping.

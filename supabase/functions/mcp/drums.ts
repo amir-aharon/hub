@@ -91,6 +91,17 @@ async function loadDrums() {
   return { today, rev, activeRows, exploringCats, explorable, steps };
 }
 
+/** A past day may belong to an earlier month (e.g. before today's review): ask the database, skill by skill. */
+async function loggableOn(day: string): Promise<Skill[]> {
+  const pool = must(
+    await drm().from("skills").select("id,name,category,state").eq("user_id", OWNER_ID).order("name"),
+  ) as Skill[];
+  const kinds = await Promise.all(
+    pool.map((s) => drm().rpc("session_kind", { p_user: OWNER_ID, p_skill: s.id, p_day: day }).then(must)),
+  );
+  return pool.filter((_, i) => kinds[i] != null);
+}
+
 async function statusFor(s: { skill_id: number; step_id: number | null; minutes: number; played_on: string }) {
   const [today, rev, skill, step] = await Promise.all([
     localToday(),
@@ -118,10 +129,15 @@ const stepList = (steps: StepLite[]) => steps.map((s) => `${s.position} ${s.titl
 
 export function registerDrumsTools(server: McpServer) {
   server.registerTool("get_drums", {
-    description: `Drums: this month's skills with their steps and last 3 sessions (with ids), the categories open for exploring, and the review date. Read-only.\n\n${DRUMS_SHORTHAND}`,
+    description: `Drums: this month's skills with their steps and last 3 sessions (with ids), the categories open for exploring, every other skill in the pool with its step ids (pool), and the review date. Read-only.\n\n${DRUMS_SHORTHAND}`,
     inputSchema: {},
   }, guard(async (): Promise<Result> => {
     const d = await loadDrums();
+    const month = new Set(d.activeRows.map((a) => a.skill_id));
+    const others = ((must(
+      await drm().from("skills").select("id,name,category,state").eq("user_id", OWNER_ID).order("name"),
+    ) as Skill[])).filter((s) => !month.has(s.id));
+    const otherSteps = await stepsOf(others.map((s) => s.id));
     return json({
       today: d.today,
       review: d.rev,
@@ -139,11 +155,12 @@ export function registerDrumsTools(server: McpServer) {
         skills: d.explorable.filter((s) => s.category === c).map(({ id, name, state }) => ({ id, name, state })),
         recent: d.activeRows.find((a) => a.category === c)?.explored ?? [],
       })),
+      pool: others.map((s) => ({ ...s, steps: otherSteps.get(s.id) ?? [] })),
     });
   }));
 
   server.registerTool("log_session", {
-    description: `Drums: log one practice sitting on one skill. skill and step may be the user's words ("triplets", "step 3", "good enough") or ids. step is required for this month's skills and left out when exploring. date defaults to the user's local today; pass it only when they say another day. note is the user's own words, if any.\n\n${DRUMS_SHORTHAND}`,
+    description: `Drums: log one practice sitting on one skill. skill may be the user's words ("triplets") or an id. step is the step's number as listed (its position, e.g. 3) or words from its title ("good enough"), never a step id. step is required for this month's skills and left out when exploring. date defaults to the user's local today; pass it only when they say another day. note is the user's own words, if any.\n\n${DRUMS_SHORTHAND}`,
     inputSchema: {
       skill: ref,
       step: ref.optional(),
@@ -158,15 +175,11 @@ export function registerDrumsTools(server: McpServer) {
       ...d.explorable.filter((s) => !d.activeRows.some((a) => a.skill_id === s.id)),
     ];
     const past = date !== undefined && date < d.today;
-    if (candidates.length === 0 && !past) return fail("No skills this month yet. Pick them in the site first.");
-    let m = matchByName(candidates, skill);
-    // A past day may belong to an earlier month (e.g. before today's review): look in the
-    // whole pool and let the database apply that day's rules.
-    if (!m.ok && past) {
-      const pool = must(await drm().from("skills").select("id,name,category,state").eq("user_id", OWNER_ID)) as Skill[];
-      const earlier = matchByName(pool, skill);
-      if (earlier.ok) m = earlier;
+    const loggable = past ? await loggableOn(date) : candidates;
+    if (loggable.length === 0) {
+      return fail(past ? `No skill could be logged on ${date}. Nothing was logged.` : "No skills this month yet. Pick them in the site first.");
     }
+    const m = matchByName(loggable, skill);
     if (!m.ok) return fail(`${m.error}. Nothing was logged.`);
     const steps = d.steps.get(m.item.id) ?? (await stepsOf([m.item.id])).get(m.item.id) ?? [];
     let stepId: number | null = null;
@@ -259,7 +272,7 @@ export function registerDrumsTools(server: McpServer) {
   }));
 
   server.registerTool("update_skill", {
-    description: `Drums: rename a skill, change its category, or replace its steps. skill may be its name in the user's words or its id; any skill in the pool. steps, when given, is the whole new ordered list: keep an existing step's id to keep its sessions (get ids from get_drums), leave id out for a new step; a step that has sessions can't be dropped. The category is fixed once a skill has been in a month.\n\n${DRUMS_SHORTHAND}`,
+    description: `Drums: rename a skill, change its category, or replace its steps. skill may be its name in the user's words or its id; any skill in the pool. steps, when given, is the whole new ordered list: keep an existing step's id to keep its sessions (get ids from get_drums), leave id out for a new step; steps not in the list are removed; a step that has sessions can't be dropped. The category is fixed once a skill has been in a month.\n\n${DRUMS_SHORTHAND}`,
     inputSchema: {
       skill: ref,
       name: z.string().trim().min(1).optional(),
@@ -272,7 +285,14 @@ export function registerDrumsTools(server: McpServer) {
     ) as Skill[];
     const m = matchByName(pool, skill);
     if (!m.ok) return fail(`${m.error}. Nothing was changed.`);
-    const cur = steps ?? ((await stepsOf([m.item.id])).get(m.item.id) ?? []).map(({ id, title }) => ({ id, title }));
+    const have = (await stepsOf([m.item.id])).get(m.item.id) ?? [];
+    const ids = (steps ?? []).flatMap((s) => (s.id === undefined ? [] : [s.id]));
+    // A wrong id would silently drop the real step, so refuse the whole edit and show the real ids.
+    if (ids.some((id, i) => !have.some((h) => h.id === id) || ids.indexOf(id) !== i)) {
+      const real = have.map((h) => `id ${h.id}: ${h.title}`).join(", ") || "none";
+      return fail(`Those step ids don't match "${m.item.name}". Its steps are ${real}. Nothing was changed.`);
+    }
+    const cur = steps ?? have.map(({ id, title }) => ({ id, title }));
     const newName = name ?? m.item.name;
     const { error } = await drm().rpc("save_skill_for", {
       p_user: OWNER_ID,
@@ -283,6 +303,7 @@ export function registerDrumsTools(server: McpServer) {
     });
     if (error?.code === "23505") return fail(`A skill named "${newName}" already exists. Nothing was changed.`);
     if (error) return fail(`${friendlyDb(error.message)}. Nothing was changed.`);
-    return ok(`updated "${newName}".`);
+    const now = (await stepsOf([m.item.id])).get(m.item.id) ?? [];
+    return ok(`updated "${newName}".${now.length ? ` Steps: ${stepList(now)}` : ""}`);
   }));
 }
