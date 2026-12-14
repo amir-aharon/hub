@@ -9,11 +9,11 @@ import { addDays, num } from '../../../lib/format'
 import { nutrition } from '../../../lib/supabase'
 import type { DailySummaryRow, Status } from '../queries'
 import { clearTag, setTag } from '../writes'
-import { ORANGE, T2, fmt, shortDay, weekday } from './util'
+import { ORANGE, STATUS_COLOR, T2, fmt, shortDay, weekday } from './util'
 
 const STATUSES: Status[] = ['deficit', 'even', 'surplus']
-const COLOR: Record<Status, string> = { deficit: '#30D158', even: '#64D2FF', surplus: ORANGE }
-const TINT: Record<Status, string> = { deficit: 'rgba(48,209,88,.18)', even: 'rgba(100,210,255,.18)', surplus: 'rgba(255,159,10,.18)' }
+const COLOR = STATUS_COLOR
+const TINT: Record<Status, string> = { deficit: 'rgba(48,209,88,.18)', even: 'rgba(235,235,245,.14)', surplus: 'rgba(255,159,10,.18)' }
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 
 /** How many days back the tile pages (today − 13 … today). */
@@ -89,6 +89,7 @@ export function TagTile({
   // ---- tapping ----
   const [popped, setPopped] = useState<{ day: string; status: Status } | null>(null)
   const chain = useRef<Promise<void>>(Promise.resolve())
+  const inflight = useRef(0)
   const latest = useRef({ rows, onTagged })
   latest.current = { rows, onTagged }
 
@@ -105,11 +106,11 @@ export function TagTile({
       return { base, tags }
     })
     // Writes run one after the other so quick taps land in order.
+    inflight.current += 1
     chain.current = chain.current.then(async () => {
       try {
         if (next) await setTag(day, next)
         else await clearTag(day)
-        q.reload()
         latest.current.onTagged?.()
       } catch (e) {
         setOver((o) => {
@@ -118,7 +119,11 @@ export function TagTile({
           tags.set(day, had)
           return { base, tags }
         })
-        toast.show(e instanceof Error ? e.message : String(e))
+        toast.show("Couldn't save the tag.")
+      } finally {
+        // Reload only once the chain has drained, so a later tap's override isn't dropped.
+        inflight.current -= 1
+        if (inflight.current === 0) q.reload()
       }
     })
   }
@@ -158,7 +163,7 @@ export function TagTile({
   else note = `Reads as ${prov} from ~${fmt(mid)} kcal. Dinner often goes unlogged. What was it really?${pendTxt}`
   note += nudge
 
-  const stateText = tagged ? 'Tagged' : prov ? 'Estimate' : ''
+  const stateText = tagged ? 'Tagged' : prov ? 'Estimate' : pend > 0 ? 'Estimate pending' : ''
 
   return (
     <div className="rounded-[22px] bg-[#1C1C1E] p-4">
@@ -224,7 +229,16 @@ export function TagTile({
           })}
         </div>
         <div className="mt-2.5 min-h-[18px] text-[13px] leading-[18px]" style={{ color: T2 }}>
-          {q.error && !rows ? <span style={{ color: '#FF453A' }}>{q.error}</span> : note}
+          {q.error && !rows ? (
+            <span style={{ color: '#FF453A' }}>
+              Couldn't load ·{' '}
+              <button type="button" onClick={() => q.reload()} className="font-semibold underline">
+                Retry
+              </button>
+            </span>
+          ) : (
+            note
+          )}
         </div>
       </motion.div>
     </div>
