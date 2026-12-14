@@ -96,16 +96,19 @@ describe("mcp connector", () => {
   it("update_food_entry on a pending entry needs all three numbers, then makes it an estimate", async () => {
     const id = Number(sql(`insert into nutrition.food_entries (user_id, eaten_on, description, servings, kind)
       values ('${OWNER_ID}', current_date, 'test pending meal', 1, 'pending') returning id`).split("\n")[0]);
-    const kind = () => sql(`select kind from nutrition.food_entries where id = ${id}`);
-    const r = await call("update_food_entry", { id, kcal_low: 500 });
-    expect(r.isError).toBe(true);
-    expect(text(r)).toContain("a meal to estimate needs kcal_low, kcal_high and protein_g together");
-    expect(kind()).toBe("pending");
-    const ok = await call("update_food_entry", { id, kcal_low: 500, kcal_high: 700, protein_g: 30 });
-    expect(ok.isError).toBeFalsy();
-    expect(kind()).toBe("estimate");
-    expect(JSON.parse(text(await call("list_pending_food"))).map((x: { id: number }) => x.id)).not.toContain(id);
-    sql(`delete from nutrition.food_entries where id = ${id}`);
+    try {
+      const kind = () => sql(`select kind from nutrition.food_entries where id = ${id}`);
+      const r = await call("update_food_entry", { id, kcal_low: 500 });
+      expect(r.isError).toBe(true);
+      expect(text(r)).toContain("a meal to estimate needs kcal_low, kcal_high and protein_g together");
+      expect(kind()).toBe("pending");
+      const ok = await call("update_food_entry", { id, kcal_low: 500, kcal_high: 700, protein_g: 30 });
+      expect(ok.isError).toBeFalsy();
+      expect(kind()).toBe("estimate");
+      expect(JSON.parse(text(await call("list_pending_food"))).map((x: { id: number }) => x.id)).not.toContain(id);
+    } finally {
+      sql(`delete from nutrition.food_entries where id = ${id}`);
+    }
   });
 
   it("set_target accepts pace_tolerance_kg_per_week", async () => {

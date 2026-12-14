@@ -35,6 +35,8 @@ export function Sheet({
 
   const [mounted, setMounted] = useState(open)
   const [scrolls, setScrolls] = useState(false)
+  // While a pointer is down on a draggable part of the sheet, a mouse drag mustn't select text.
+  const [dragging, setDragging] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
   const body = useRef<HTMLDivElement>(null)
   const H = useRef(800)
@@ -137,6 +139,7 @@ export function Sheet({
     const grabbed = y.isAnimating()
     y.stop()
     drag.current = { id: e.pointerId, sy: e.clientY, y0: y.get(), active: grabbed }
+    setDragging(true)
     tracker.current.reset(y.get(), e.timeStamp)
     if (grabbed) el.setPointerCapture(e.pointerId)
   }
@@ -163,6 +166,7 @@ export function Sheet({
     const d = drag.current
     if (!d || e.pointerId !== d.id) return
     drag.current = null
+    setDragging(false)
     if (!d.active) return
     const v = tracker.current.velocity(e.timeStamp)
     const close = y.get() + project(v) > H.current * 0.5
@@ -198,7 +202,7 @@ export function Sheet({
           maxHeight: 'min(640px, calc(100dvh - env(safe-area-inset-top) - 16px))',
           ...(wide ? { left: '50%', width: 480, marginLeft: -240 } : { left: 8, right: 8 }),
         }}
-        className="fixed bottom-2 z-50 flex flex-col overflow-hidden rounded-[40px] border-t-[0.5px] border-white/[0.16] bg-[rgba(44,44,46,.96)] px-[18px] pb-[max(20px,env(safe-area-inset-bottom))] pt-2 shadow-[0_24px_70px_rgba(0,0,0,.7)] outline-none backdrop-blur-[30px] backdrop-saturate-[1.6] reduced-transparency:bg-[#1C1C1E] reduced-transparency:backdrop-blur-none"
+        className={`fixed bottom-2 z-50 flex flex-col overflow-hidden rounded-[40px] border-t-[0.5px] border-white/[0.16] bg-[rgba(44,44,46,.96)] px-[18px] pb-[max(20px,env(safe-area-inset-bottom))] pt-2 shadow-[0_24px_70px_rgba(0,0,0,.7)] outline-none backdrop-blur-[30px] backdrop-saturate-[1.6] reduced-transparency:bg-[#1C1C1E] reduced-transparency:backdrop-blur-none${dragging ? ' select-none' : ''}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

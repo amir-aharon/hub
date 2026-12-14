@@ -35,7 +35,10 @@ export function createFake() {
     rpcs: {} as Record<string, (args: Record<string, unknown>) => unknown>,
     /** Resolves every write; return `{ message }` to fail it. May return a pending promise. */
     onWrite: (async () => null) as (c: Call) => Promise<{ message: string } | null>,
+    /** Return true to fail a read with an error result. */
+    readError: (() => false) as (c: Call) => boolean,
     reset() {
+      fake.readError = () => false
       fake.calls.length = 0
       fake.rpcCalls.length = 0
       fake.tables = {}
@@ -64,6 +67,7 @@ export function createFake() {
                 const err = await fake.onWrite(call)
                 return { data: null, error: err }
               }
+              if (fake.readError(call)) return { data: null, error: { message: 'read failed' } }
               const rows = apply(fake.tables[`${schema}.${table}`] ?? [], call.ops.slice(1))
               const single = call.ops.some((o) => o.method === 'maybeSingle')
               return { data: single ? (rows[0] ?? null) : rows, error: null }

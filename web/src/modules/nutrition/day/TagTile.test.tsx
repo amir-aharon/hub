@@ -12,6 +12,7 @@ import { fake } from '../../../test/fakeSupabase'
 import { TODAY, YESTERDAY, renderScreen, seedNutrition, summary } from '../../../test/nutritionFixtures'
 import { clearTag, setTag } from '../writes'
 import { DayView } from './DayView'
+import { TagTile } from './TagTile'
 
 const prev = () => screen.getByRole('button', { name: 'Previous day' })
 const next = () => screen.getByRole('button', { name: 'Next day' })
@@ -74,11 +75,42 @@ describe('TagTile', () => {
   })
 
   it('shows the tag state, and undoes it with a message when the write fails', async () => {
-    fake.onWrite = async () => ({ message: 'nope' })
+    let fail!: () => void
+    fake.onWrite = () => new Promise((r) => (fail = () => r({ message: 'nope' })))
     const user = await open()
     await user.click(screen.getByRole('button', { name: /^Even/ }))
-    expect(await screen.findByText('Couldn’t save the tag.'.replace('’', "'"))).toBeInTheDocument()
+    // Optimistic first, while the write is still pending ...
+    expect(screen.getByRole('button', { name: /^Even/ })).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() => expect(fail).toBeTypeOf('function'))
+    fail()
+    // ... then rolled back with the message.
+    expect(await screen.findByText("Couldn't save the tag.")).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('button', { name: /^Even/ })).toHaveAttribute('aria-pressed', 'false'))
+  })
+
+  it('a throwing onTagged callback is not a failed save', async () => {
+    const user = userEvent.setup()
+    renderScreen(<TagTile viewedDay={TODAY} today={TODAY} onTagged={() => { throw new Error('boom') }} />)
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Even/ })).toBeEnabled())
+    await user.click(screen.getByRole('button', { name: /^Even/ }))
+    await waitFor(() => expect(setTag).toHaveBeenCalledWith(TODAY, 'even'))
+    expect(screen.queryByText("Couldn't save the tag.")).not.toBeInTheDocument()
+  })
+
+  it('shows "Couldn\'t load · Retry" when a reload fails, even with rows already shown', async () => {
+    const user = userEvent.setup()
+    renderScreen(<TagTile viewedDay={TODAY} today={TODAY} />)
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Even/ })).toBeEnabled())
+    expect(screen.queryByText(/Couldn't load/)).not.toBeInTheDocument()
+    // Saving works, but the read that follows it fails.
+    fake.readError = (c) => c.table === 'daily_summary'
+    await user.click(screen.getByRole('button', { name: /^Even/ }))
+    expect(await screen.findByText(/Couldn't load/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+    // Retry recovers.
+    fake.readError = () => false
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
+    await waitFor(() => expect(screen.queryByText(/Couldn't load/)).not.toBeInTheDocument())
   })
 
   it('› is disabled on today and enabled after going back', async () => {

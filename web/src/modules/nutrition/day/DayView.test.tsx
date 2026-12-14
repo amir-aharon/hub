@@ -30,7 +30,7 @@ describe('DayView', () => {
     // 2000 budget - mid 1000 = 1,000 left; (1100 - 900) / 2 = ±100
     expect(await screen.findByRole('button', { name: /^1,000 kcal left · ±100\./ })).toBeInTheDocument()
     expect(eaten()).toHaveTextContent('~1,000 / 2,000')
-    expect(screen.getByText('Dinner usually goes unlogged. That’s expected.'.replace('’', "'"))).toBeInTheDocument()
+    expect(screen.getByText("Dinner usually goes unlogged. That's expected.")).toBeInTheDocument()
   })
 
   it('shows "1 meal to estimate · not counted yet" when one meal is pending', async () => {
@@ -129,15 +129,47 @@ describe('DayView', () => {
       const user = await openAndFill()
       await user.click(screen.getByRole('button', { name: 'Add 1 item' }))
       await waitFor(() => expect(eaten()).toHaveTextContent('~1,500'))
+      // The insert has reached the backend, and the view's value moves on while it is pending.
+      await waitFor(() => expect(fail).toBeTypeOf('function'))
+      fake.tables['nutrition.daily_summary'] = [summary(TODAY, { kcal_low: 1100, kcal_mid: 1200, kcal_high: 1300 })]
       fail()
-      await waitFor(() => expect(eaten()).toHaveTextContent('~1,000'))
+      // Back to the view's current value (1,200), not the earlier 1,000 and not the optimistic 1,500.
+      await waitFor(() => expect(eaten()).toHaveTextContent('~1,200'))
       expect(eaten()).not.toHaveTextContent('~1,500')
+      expect(eaten()).not.toHaveTextContent('~1,000')
       // The ring is back too, and the fixed error line shows (never the raw message).
-      expect(screen.getByRole('button', { name: /^1,000 kcal left/ })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /^800 kcal left/ })).toBeInTheDocument()
       expect(screen.getByText('Couldn’t save that. Check your connection and try again.')).toBeInTheDocument()
       expect(screen.queryByText(/network down/)).not.toBeInTheDocument()
       // The sheet stays up with what was typed.
       expect(screen.getByLabelText('What did you eat?')).toHaveValue('Falafel')
+    })
+
+    it('after a partial failure, a retry sends only the part that is missing', async () => {
+      let mealFails = true
+      fake.onWrite = async (c) => {
+        const row = c.ops[0].args[0] as { description?: string } | undefined
+        if (mealFails && row?.description === 'Falafel') return { message: 'nope' }
+        return null
+      }
+      const user = userEvent.setup()
+      renderScreen(<DayView />)
+      await screen.findByText('Schnitzel')
+      await user.click(screen.getByRole('button', { name: 'Add food' }))
+      await user.click(await screen.findByRole('button', { name: 'One more Rice cake' }))
+      await user.type(screen.getByLabelText('What did you eat?'), 'Falafel')
+      await user.type(screen.getByLabelText('kcal from'), '400')
+      await user.type(screen.getByLabelText('kcal to'), '600')
+      await user.type(screen.getByLabelText('protein grams'), '30')
+      await user.click(screen.getByRole('button', { name: 'Add 2 items' }))
+      await screen.findByText('Couldn’t save that. Check your connection and try again.')
+      const inserted = () => fake.on('food_entries', 'insert').map((c) => c.ops[0].args[0] as { product_id?: number; description: string })
+      expect(inserted().filter((r) => r.product_id === 2)).toHaveLength(1)
+      mealFails = false
+      await user.click(screen.getByRole('button', { name: 'Add 2 items' }))
+      await waitFor(() => expect(screen.queryByLabelText('What did you eat?')).not.toBeInTheDocument())
+      expect(inserted().filter((r) => r.product_id === 2)).toHaveLength(1)
+      expect(inserted().filter((r) => r.description === 'Falafel')).toHaveLength(2)
     })
 
     it('saves a meal with no numbers as pending: the pill appears at once and the total stays', async () => {
@@ -212,6 +244,9 @@ describe('DayView', () => {
       await screen.findByText('Couldn’t save that. Check your connection and try again.')
       await waitFor(() => expect(eaten()).toHaveTextContent('~1,000'))
       expect(screen.queryByText('Deleted Schnitzel')).not.toBeInTheDocument()
+      // The sheet's collapse timer must not hide the row after the failure.
+      await new Promise((r) => setTimeout(r, 400))
+      expect(screen.getByText('Schnitzel')).toBeInTheDocument()
     })
 
     it('puts the number back and shows the error when Undo fails', async () => {
@@ -269,6 +304,17 @@ describe('DayView', () => {
       expect(await screen.findByRole('button', { name: 'Today' })).toBeInTheDocument()
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Saturday')
     })
+  })
+
+  it('sends a malformed day in the URL to Today', async () => {
+    renderScreen(
+      <Routes>
+        <Route path="/nutrition/*" element={<NutritionRoutes />} />
+      </Routes>,
+      '/nutrition/day/2026-3-1x',
+    )
+    expect(await screen.findByText('Schnitzel')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Today')
   })
 
   it('marks a food row logged on a later local date as "added later"', async () => {

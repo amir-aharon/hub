@@ -9,5 +9,7 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
+    // Above the 5 s asyncUtilTimeout, so a failed wait reports its own assertion, not a test timeout.
+    testTimeout: 10000,
   },
 })

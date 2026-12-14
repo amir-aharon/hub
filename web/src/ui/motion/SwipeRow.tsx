@@ -44,6 +44,8 @@ export function SwipeRow({
   const tracker = useRef(new VelocityTracker())
   const dragged = useRef(0)
   const deleting = useRef(false)
+  /** collapse=false: set while the row springs back, so a double tap fires onDelete once. */
+  const springing = useRef(false)
   const self = useRef({ close: () => {} })
   self.current.close = () => void springTo(x, 0, { reduced })
 
@@ -63,8 +65,10 @@ export function SwipeRow({
     const el = wrap.current
     if (!el || deleting.current) return
     if (!collapse) {
+      if (springing.current) return
+      springing.current = true
       setOpen(false)
-      springTo(x, 0, { reduced, velocity })
+      springTo(x, 0, { reduced, velocity, onComplete: () => (springing.current = false) })
       onDelete()
       return
     }
@@ -96,6 +100,7 @@ export function SwipeRow({
     }
     const grabbed = x.isAnimating()
     x.stop()
+    springing.current = false
     drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x0: x.get(), active: grabbed, dead: false }
     tracker.current.reset(x.get(), e.timeStamp)
     if (grabbed) e.currentTarget.setPointerCapture(e.pointerId)

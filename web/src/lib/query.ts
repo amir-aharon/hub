@@ -15,11 +15,12 @@ export type QueryState<T> = { data: T | null; loading: boolean; error: string | 
 export function useQuery<T>(fn: () => Promise<T>, deps: unknown[] = []): QueryState<T> {
   const [data, setData] = useState<T | null>(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  // An error belongs to the load (key) it came from; a new key never shows the old one.
+  const [err, setErr] = useState<{ load: unknown; message: string } | null>(null)
   const fnRef = useRef(fn)
   fnRef.current = fn
 
-  const load = useCallback(() => {
+  const load: () => () => void = useCallback(() => {
     let cancelled = false
     setLoading(true)
     fnRef
@@ -27,11 +28,11 @@ export function useQuery<T>(fn: () => Promise<T>, deps: unknown[] = []): QuerySt
       .then((d) => {
         if (!cancelled) {
           setData(d)
-          setError(null)
+          setErr(null)
         }
       })
       .catch((e: unknown) => {
-        if (!cancelled) setError(e instanceof Error ? e.message : String(e))
+        if (!cancelled) setErr({ load, message: e instanceof Error ? e.message : String(e) })
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -55,6 +56,7 @@ export function useQuery<T>(fn: () => Promise<T>, deps: unknown[] = []): QuerySt
     }
   }, [load])
 
+  const error = err && err.load === load ? err.message : null
   return { data, loading, error, reload: () => void load() }
 }
 

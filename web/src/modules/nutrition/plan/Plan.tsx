@@ -41,7 +41,9 @@ function usePlanData() {
 
 const sec = 'mx-1 mb-1.5 mt-5 text-[13px] font-semibold uppercase tracking-[.02em] text-[rgba(235,235,245,.6)]'
 const group = 'rounded-2xl bg-[#1C1C1E] px-3.5'
-const prow = 'press flex min-h-11 w-full items-center gap-2.5 border-t border-[rgba(84,84,88,.6)] py-2 text-left first:border-t-0'
+const rowBase = 'flex min-h-11 w-full items-center gap-2.5 border-t border-[rgba(84,84,88,.6)] py-2 text-left first:border-t-0'
+/** Tappable rows add the press feedback; presentational ones use rowBase alone. */
+const prow = `press ${rowBase}`
 const NotSet = () => <span className="text-[#FF9F0A]">Not set</span>
 const Chev = () => <span aria-hidden className="text-[17px] text-[rgba(235,235,245,.3)]">›</span>
 
@@ -60,7 +62,7 @@ function Row({ label, value, onClick, dim }: { label: ReactNode; value?: ReactNo
       {body}
     </button>
   ) : (
-    <div className={prow.replace('press ', '')} style={style}>
+    <div className={rowBase} style={style}>
       {body}
     </div>
   )

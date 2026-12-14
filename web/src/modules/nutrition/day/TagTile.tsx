@@ -108,10 +108,11 @@ export function TagTile({
     // Writes run one after the other so quick taps land in order.
     inflight.current += 1
     chain.current = chain.current.then(async () => {
+      let saved = false
       try {
         if (next) await setTag(day, next)
         else await clearTag(day)
-        latest.current.onTagged?.()
+        saved = true
       } catch (e) {
         setOver((o) => {
           if (o.base !== base) return o
@@ -124,6 +125,14 @@ export function TagTile({
         // Reload only once the chain has drained, so a later tap's override isn't dropped.
         inflight.current -= 1
         if (inflight.current === 0) q.reload()
+      }
+      // Outside the write's try: a throwing callback is not a failed save, and must not break the chain.
+      if (saved) {
+        try {
+          latest.current.onTagged?.()
+        } catch (e) {
+          console.error(e)
+        }
       }
     })
   }
@@ -229,7 +238,7 @@ export function TagTile({
           })}
         </div>
         <div className="mt-2.5 min-h-[18px] text-[13px] leading-[18px]" style={{ color: T2 }}>
-          {q.error && !rows ? (
+          {q.error ? (
             <span style={{ color: '#FF453A' }}>
               Couldn't load ·{' '}
               <button type="button" onClick={() => q.reload()} className="font-semibold underline">
