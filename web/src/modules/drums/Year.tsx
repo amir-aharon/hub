@@ -85,7 +85,7 @@ export default function Year() {
                       </span>
                       {s.note && <span className="block truncate text-xs text-zinc-500">{s.note}</span>}
                     </span>
-                    <span className="shrink-0 text-sm tabular-nums text-zinc-400">{s.minutes} min</span>
+                    
                   </button>
                 </li>
               ))}

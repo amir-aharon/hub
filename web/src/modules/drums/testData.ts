@@ -13,7 +13,7 @@ export const cycle = (over: Partial<OpenCycle> = {}): OpenCycle => ({
 
 export const active = (over: Partial<ActiveSkill> & Pick<ActiveSkill, 'skill_id' | 'name' | 'category'>): ActiveSkill => ({
   state: 'in_progress', done_on: null, month_n: 1, step_count: 3, cycle_sessions: 4,
-  recent: [{ id: 1, played_on: '2026-12-10', minutes: 20, note: null, position: 2, title: 'two' }],
+  recent: [{ id: 1, played_on: '2026-12-10', note: null, position: 2, title: 'two' }],
   category_exploring: false, explored: [], ...over,
 })
 

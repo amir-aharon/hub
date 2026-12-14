@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Badge, Button, Empty, ErrorNote, Loading } from '../../ui'
-import { CATEGORIES, CATEGORY_LABEL, monthShort, type Category, type SkillState } from './labels'
+import { CATEGORIES, CATEGORY_LABEL, poolHints, type Category, type SkillState } from './labels'
 import { Chip } from './parts'
 import { SkillEditor } from './SkillEditor'
-import { usePool, type PoolSkill } from './queries'
+import { usePool } from './queries'
 
 const STATE_FILTERS: { id: SkillState; label: string }[] = [
   { id: 'backlog', label: 'Backlog' },
@@ -11,17 +11,6 @@ const STATE_FILTERS: { id: SkillState; label: string }[] = [
   { id: 'done', label: 'Done' },
   { id: 'passed_on', label: 'Passed on' },
 ]
-
-/** The hints shown on a pool card, joined with " · ". */
-export function poolHints(s: PoolSkill): string[] {
-  const hints: string[] = []
-  hints.push(s.step_count === 0 ? 'no steps yet' : `${s.step_count} step${s.step_count === 1 ? '' : 's'}`)
-  if (s.last_step_position !== null && s.state !== 'done') hints.push(`last at step ${s.last_step_position}`)
-  if (s.explored_count > 0) hints.push(`tried ${s.explored_count}× while exploring`)
-  if (s.unblocks.length > 0) hints.push(`unblocks ${s.unblocks.join(', ')}`)
-  if (s.left_cycle_month && s.state === 'backlog') hints.push(`back from ${monthShort(s.left_cycle_month)}`)
-  return hints
-}
 
 export default function Skills() {
   const pool = usePool()

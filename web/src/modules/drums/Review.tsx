@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button, Card, Empty, ErrorNote, Loading } from '../../ui'
-import { CATEGORIES, CATEGORY_LABEL, OUTCOME_LABEL, monthName, nextMonth, shortDate, type Outcome } from './labels'
+import { CATEGORIES, CATEGORY_LABEL, OUTCOME_LABEL, poolHints, monthName, nextMonth, shortDate, type Outcome } from './labels'
 import { Chip, SectionTitle } from './parts'
-import { poolHints } from './Skills'
 import {
   friendly, setSkillState, startCycle, useActiveSkills, useOpenCycle, usePool, type ActiveSkill,
 } from './queries'

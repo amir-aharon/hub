@@ -23,7 +23,7 @@ export function LogSheet(props: LogSheetProps) {
   const [skillId, setSkillId] = useState<number | null>(initialSkill)
   const [steps, setSteps] = useState<Step[]>([])
   const [stepId, setStepId] = useState<number | null>(props.mode === 'edit' ? props.session.step_id : null)
-  const [minutes, setMinutes] = useState<number | null>(props.mode === 'edit' ? props.session.minutes : null)
+  const [minutes, setMinutes] = useState<number | null>(props.mode === 'edit' ? 1 : null)
   const [customMinutes, setCustomMinutes] = useState(false)
   const [today, setToday] = useState<string | null>(null)
   const [day, setDay] = useState<string | null>(props.mode === 'edit' ? props.session.played_on : null)

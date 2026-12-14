@@ -139,7 +139,7 @@ function SkillCard({ skill: s, onLog, onToggleDone }: {
         s.explored.length > 0 ? (
           <ul className="mt-2 space-y-0.5 text-xs text-zinc-400">
             {s.explored.map((e) => (
-              <li key={e.id}>{shortDate(e.played_on)} · {e.skill_name} · {e.minutes} min</li>
+              <li key={e.id}>{shortDate(e.played_on)} · {e.skill_name}</li>
             ))}
           </ul>
         ) : (
@@ -150,7 +150,7 @@ function SkillCard({ skill: s, onLog, onToggleDone }: {
           {s.recent.length === 0 && <li className="text-zinc-500">No sessions yet.</li>}
           {s.recent.map((r) => (
             <li key={r.id} className="truncate">
-              {shortDate(r.played_on)} · {r.position !== null ? `step ${r.position}` : 'no step'} · {r.minutes} min
+              {shortDate(r.played_on)} · {r.position !== null ? `step ${r.position}` : 'no step'}
               {r.note ? <span className="text-zinc-500"> · {r.note}</span> : null}
             </li>
           ))}
