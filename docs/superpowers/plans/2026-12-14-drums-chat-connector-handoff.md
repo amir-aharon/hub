@@ -5,10 +5,10 @@ For the next Claude session picking this up. Read this first, then the plan and 
 ## Where things stand
 
 - **Built and deployed to production on 2026-12-14.** The user ran both deploy commands: migration 0011 (`db push`) and `functions deploy mcp`.
-- **Not merged.** The work is on branch `drums-mcp`, in worktree `/workspace/hub/.worktrees/drums-mcp`. Main does not have it yet, even though production runs it.
-- **No automated tests yet.** That's on purpose: the user wants tests only when they say so (memory: tests-last-in-plans).
-- **Next step: wait for the user's go**, e.g. "test it". Then run plan Tasks 4–6, a final whole-branch review, and the merge.
-- **Ask the user first** how the first real logs from the Claude app went. If a reply reads wrong, fix it before the tests pin it in place.
+- **Tests (Tasks 4–6) are done**, 2026-12-14. All four suites pass: database 100, unit 35, web 55, integration 25.
+- **One fix is not deployed yet.** Task 6 found that chat refused yesterday's session for a skill that a review had since sent back to the backlog. It's fixed on the branch; production needs `npx supabase functions deploy mcp --remote=pnsgmaraqepkoizpsaeg --no-verify-jwt --yes` again.
+- **Not merged.** The work is on branch `drums-mcp`, in worktree `/workspace/hub/.worktrees/drums-mcp`.
+- **Next:** the final whole-branch review, then the merge (see below).
 
 ## Files
 
@@ -49,18 +49,10 @@ An MCP client was run against `npm run functions:serve` with the seed data. Ever
 
 The local DB was reset afterwards with `npx supabase db reset`.
 
-## Phase 2: what to do when the user says go
+## What's left
 
-1. **Task 4: database tests** in `supabase/tests/drums_rules.test.sql`. Include Review Focus 5: a signed-in user calling `save_skill_for` gets "permission denied". Also check that the site wrappers still save as the user.
-2. **Task 5: unit tests** in `tests/unit/drums.test.ts` for `matchByName`, `matchStep`, `formatDrumsStatus` and `friendlyDb`. Include Review Focus 1, the ambiguous name.
-3. **Task 6: integration tests** in `tests/integration/mcp.test.ts`.
-   - Update the "lists exactly the 11 tools" test. It fails now; there are 17 tools.
-   - Cover the six tools and Review Focus 2–4.
-4. **Run every suite:** `npm test`, `npm run test:db`, `npm run test:web`, `npm run test:integration`.
-   - First start the local stack: `npx supabase start`, plus `npm run functions:serve` in the background.
-   - After an edit to a function file, the runtime restarts. Wait for "Serving functions" before calling it again.
-5. **Final whole-branch review** (executing-plans skill): pass the Review Focus list and the ledger rulings, then do one fix pass.
-6. **Merge.**
+1. **Final whole-branch review** (executing-plans skill): pass the Review Focus list and the ledger rulings, then do one fix pass.
+2. **Merge.**
    - The main checkout `/workspace/hub` is on `nutrition-redesign` and belongs to another session. **Never switch it.**
    - Fast-forward with `git fetch . drums-mcp:main` if main is an ancestor; otherwise ask the user.
    - Then remove the worktree and update the memory file `drums-module-live.md`.
