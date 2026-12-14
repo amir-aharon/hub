@@ -11,7 +11,8 @@ alter table nutrition.food_entries drop constraint food_entries_kind_check;
 alter table nutrition.food_entries add constraint food_entries_kind_check
   check (kind in ('product', 'estimate', 'pending'));
 alter table nutrition.food_entries add constraint food_entries_pending_nulls
-  check ((kind = 'pending') = (kcal_low is null and kcal_high is null and protein_g is null));
+  check ((kind = 'pending' and kcal_low is null and kcal_high is null and protein_g is null)
+      or (kind <> 'pending' and kcal_low is not null and kcal_high is not null and protein_g is not null));
 
 -- daily_summary: append pending_count
 create or replace view nutrition.daily_summary with (security_invoker = true) as
