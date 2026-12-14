@@ -12,7 +12,7 @@ export const field =
   'h-11 w-full min-w-0 rounded-xl border-0 bg-[rgba(120,120,128,.24)] px-3 text-white outline-none placeholder:text-[rgba(235,235,245,.45)] focus:shadow-[inset_0_0_0_2px_#30D158]'
 const primary =
   'press mt-3 h-[50px] w-full rounded-2xl bg-[#30D158] text-center text-[17px] font-semibold text-black disabled:bg-[rgba(120,120,128,.3)] disabled:text-[rgba(235,235,245,.45)]'
-const danger = 'press mt-2 h-[50px] w-full rounded-2xl bg-[rgba(255,69,58,.16)] text-center text-[17px] font-semibold text-[#FF453A]'
+const neutral = 'press mt-2 h-[50px] w-full rounded-2xl bg-[rgba(120,120,128,.24)] text-center text-[17px] font-semibold text-white'
 export const t2 = 'text-[13px] leading-[18px] text-[rgba(235,235,245,.6)]'
 const flabel = 'mx-1 mb-1 mt-3 block text-[13px] font-semibold uppercase tracking-[.02em] text-[rgba(235,235,245,.6)]'
 
@@ -146,6 +146,7 @@ export function ProductEditor({ product, onSaved }: { product: ProductRow | null
   const [aliases, setAliases] = useState((product?.aliases ?? []).join(', '))
   const [kcal, setKcal] = useState(product ? trim(num(product.kcal_per_serving) ?? 0) : '')
   const [protein, setProtein] = useState(product ? trim(num(product.protein_g_per_serving) ?? 0) : '')
+  const [active, setActive] = useState(product?.active ?? true)
   const { busy, run } = useSave(onSaved)
   const k = parse(kcal)
   const p = parse(protein)
@@ -174,25 +175,28 @@ export function ProductEditor({ product, onSaved }: { product: ProductRow | null
         className={primary}
         disabled={!valid || busy}
         onClick={() =>
-          run(() =>
-            saveProduct({
+          run(async () => {
+            await saveProduct({
               id: product?.id,
               name,
               aliases: aliases.split(',').map((a) => a.trim()).filter(Boolean),
               kcal_per_serving: k as number,
               protein_g_per_serving: p as number,
-            }),
-          )
+            })
+            if (product && active !== product.active) await setProductActive(product.id, active)
+          })
         }
       >
         Save
       </button>
       {product && (
         <>
-          <button type="button" className={danger} disabled={busy} onClick={() => run(() => setProductActive(product.id, !product.active))}>
-            {product.active ? 'Hide product' : 'Show product'}
+          <button type="button" className={neutral} disabled={busy} onClick={() => setActive(!active)}>
+            {active ? 'Hide product' : 'Show product'}
           </button>
-          <div className={`${t2} mx-1 mt-2 text-center`}>Hidden products stay on past days.</div>
+          <div className={`${t2} mx-1 mt-2 text-center`}>
+            {active !== product.active ? `Will be ${active ? 'shown' : 'hidden'} when you save. ` : ''}Hidden products stay on past days.
+          </div>
         </>
       )}
     </>

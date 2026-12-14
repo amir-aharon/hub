@@ -17,7 +17,21 @@ type Drag = { id: number; sx: number; sy: number; x0: number; active: boolean; d
  * the gesture to the list so it scrolls. Tap calls onTap (or closes an open row).
  * On delete the row slides out, collapses, then calls onDelete.
  */
-export function SwipeRow({ onDelete, onTap, children }: { onDelete: () => void; onTap: () => void; children: ReactNode }) {
+export function SwipeRow({
+  onDelete,
+  onTap,
+  children,
+  label = 'Delete',
+  neutral = false,
+}: {
+  onDelete: () => void
+  onTap: () => void
+  children: ReactNode
+  /** The revealed action's name (default Delete). */
+  label?: string
+  /** Grey instead of red, for actions that aren't destructive (Hide). */
+  neutral?: boolean
+}) {
   const reduced = useReducedMotion()
   const x = useMotionValue(0)
   // Hidden at rest: when the list is scaled (a sheet is up), its red edge would bleed through.
@@ -142,10 +156,10 @@ export function SwipeRow({ onDelete, onTap, children }: { onDelete: () => void; 
         type="button"
         tabIndex={-1}
         style={{ opacity: delOpacity }}
-        className="absolute inset-y-0 right-0 flex w-full items-center justify-end bg-[#FF453A] pr-6 font-semibold text-white"
+        className={`absolute inset-y-0 right-0 flex w-full items-center justify-end ${neutral ? 'bg-[#636366]' : 'bg-[#FF453A]'} pr-6 font-semibold text-white`}
         onClick={() => remove()}
       >
-        Delete
+        {label}
       </motion.button>
       <motion.div
         role="button"

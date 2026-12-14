@@ -4,14 +4,14 @@
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { AccountSection } from '../../../app/Account'
-import { core } from '../../../lib/supabase'
+import { core, supabase } from '../../../lib/supabase'
 import { check, fetchLocalToday, useQuery, userId } from '../../../lib/query'
 import { num } from '../../../lib/format'
-import { Sheet, useToast } from '../../../ui/motion'
-import { supabase } from '../../../lib/supabase'
+import { Sheet, SwipeRow, useToast } from '../../../ui/motion'
 import { useProducts } from '../queries'
 import type { ProductRow } from '../queries'
 import { fmt, longDate } from '../day/util'
+import { setProductActive } from '../writes'
 import { ProductEditor, SETTINGS, SettingEditor, TARGETS, TOL_DEFAULT, TargetEditor, t2 } from './PlanSheets'
 import type { SettingId, TargetDef } from './PlanSheets'
 
@@ -55,6 +55,17 @@ function Row({ label, value, onClick, dim }: { label: ReactNode; value?: ReactNo
   )
 }
 
+function LoadError({ text, onRetry }: { text: string; onRetry: () => void }) {
+  return (
+    <p className={`${t2} mx-1 mt-2 !text-[#FF453A]`} role="alert">
+      {text} ·{' '}
+      <button type="button" className="underline" onClick={onRetry}>
+        Retry
+      </button>
+    </p>
+  )
+}
+
 const cutDate = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${longDate(iso).split(', ')[1]}, ${iso.slice(0, 4)}` : iso)
 
 export function PlanList({ inSheet = false, onDone }: { inSheet?: boolean; onDone?: () => void }) {
@@ -81,6 +92,19 @@ export function PlanList({ inSheet = false, onDone }: { inSheet?: boolean; onDon
     return v === null ? <NotSet /> : t.show(v)
   }
 
+  const toggle = async (p: ProductRow) => {
+    const flip = async (active: boolean) => {
+      try {
+        await setProductActive(p.id, active)
+      } catch {
+        toast.show('Couldn’t save. Check your connection and try again.')
+      }
+      products.reload()
+    }
+    await flip(!p.active)
+    toast.show(p.active ? `${p.name} hidden` : `${p.name} shown`, () => void flip(p.active))
+  }
+
   const signOut = async () => {
     const { error } = await supabase.auth.signOut()
     if (error) toast.show('Couldn’t sign out. Try again.')
@@ -90,7 +114,7 @@ export function PlanList({ inSheet = false, onDone }: { inSheet?: boolean; onDon
     if (!e) return null
     switch (e.kind) {
       case 'target':
-        return <TargetEditor key={e.def.id} def={e.def} current={d?.targets[e.def.key] ?? null} today={d?.today ?? null} onSaved={saved} />
+        return <TargetEditor key={e.def.id} def={e.def} current={d?.targets[e.def.key] ?? (e.def.id === 'tol' ? TOL_DEFAULT : null)} today={d?.today ?? null} onSaved={saved} />
       case 'setting':
         return <SettingEditor key={e.id} id={e.id} current={d?.settings[e.id] ?? null} onSaved={saved} />
       case 'product':
@@ -123,7 +147,7 @@ export function PlanList({ inSheet = false, onDone }: { inSheet?: boolean; onDon
           )}
         </div>
       )}
-      {plan.error && <p className={`${t2} mt-3 !text-[#FF453A]`}>Couldn’t load your plan. Pull to retry.</p>}
+      {plan.error && <LoadError text="Couldn’t load" onRetry={plan.reload} />}
       <div className={sec}>Targets</div>
       <div className={group}>
         {TARGETS.map((t) => (
@@ -133,19 +157,27 @@ export function PlanList({ inSheet = false, onDone }: { inSheet?: boolean; onDon
       <div className={`${t2} mx-1 mt-1.5`}>A change applies from today. Past days keep the targets they had.</div>
 
       <div className={sec}>Products</div>
-      <div className={group}>
-        {(products.data ?? []).map((p) => (
-          <Row
-            key={p.id}
-            dim={!p.active}
-            label={`${p.name}${p.active ? '' : ' · hidden'}`}
-            value={`${fmt(num(p.kcal_per_serving) ?? 0)} kcal · ${fmt(num(p.protein_g_per_serving) ?? 0)} g`}
-            onClick={() => setEd({ kind: 'product', product: p })}
-          />
+      {products.error && <LoadError text="Couldn’t load products" onRetry={products.reload} />}
+      <div className="overflow-hidden rounded-2xl bg-[#1C1C1E]">
+        {(products.data ?? []).map((p, i) => (
+          <SwipeRow key={`${p.id}-${p.active}`} label={p.active ? 'Hide' : 'Show'} neutral onTap={() => setEd({ kind: 'product', product: p })} onDelete={() => toggle(p)}>
+            {i > 0 && <div className="mx-3.5 border-t border-[rgba(84,84,88,.6)]" />}
+            <div className="px-3.5">
+              <Row
+                dim={!p.active}
+                label={`${p.name}${p.active ? '' : ' · hidden'}`}
+                value={`${fmt(num(p.kcal_per_serving) ?? 0)} kcal · ${fmt(num(p.protein_g_per_serving) ?? 0)} g`}
+                onClick={() => setEd({ kind: 'product', product: p })}
+              />
+            </div>
+          </SwipeRow>
         ))}
-        <button type="button" className={prow} onClick={() => setEd({ kind: 'product', product: null })}>
-          <span className="text-[#30D158]">Add product</span>
-        </button>
+        {(products.data ?? []).length > 0 && <div className="mx-3.5 border-t border-[rgba(84,84,88,.6)]" />}
+        <div className="px-3.5">
+          <button type="button" className={prow} onClick={() => setEd({ kind: 'product', product: null })}>
+            <span className="text-[#30D158]">Add product</span>
+          </button>
+        </div>
       </div>
 
       <div className={sec}>Plan settings</div>
