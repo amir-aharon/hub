@@ -231,7 +231,7 @@ Adapted from [working-on-a-module.md](../working-on-a-module.md), since logging 
 
 ## Chat connector (v1.1)
 
-Status: design, not built. Last updated: 2026-12-14.
+Status: built 2026-12-14 (code in `supabase/functions/mcp/drums.ts`), not deployed yet; tests to follow. Last updated: 2026-12-14.
 
 ### Why
 
@@ -281,6 +281,7 @@ Two uses **(decided)**:
 | Database | Supabase project `hub` (ref `pnsgmaraqepkoizpsaeg`), schema `drums` |
 | Widget endpoint | `GET https://pnsgmaraqepkoizpsaeg.supabase.co/functions/v1/drums-widget`, header `x-hub-token: <WIDGET_TOKEN>` (same token as the nutrition widget) |
 | Widget script | [widget/drums-widget.js](../../widget/drums-widget.js): paste URL and token, run as a **medium** Scriptable widget |
+| Chat | The existing hub connector in the Claude app (`.../functions/v1/mcp/<CONNECTOR_SECRET>`): tools `get_drums`, `log_session`, `update_session`, `delete_session`, `add_skill`, `update_skill` ([supabase/functions/mcp/drums.ts](../../supabase/functions/mcp/drums.ts)) |
 
 ### Local development
 
@@ -308,6 +309,15 @@ npx wrangler pages deploy web/dist --project-name amiraharon-hub --branch main
 ```
 
 No new secrets: `drums-widget` uses the existing `WIDGET_TOKEN` and `OWNER_ID`.
+
+Chat connector (v1.1):
+
+```
+npx supabase db push --remote --yes                     # migration 0011: owner-parameterised skill saves
+npx supabase functions deploy mcp --remote=pnsgmaraqepkoizpsaeg --no-verify-jwt --yes
+```
+
+No new secrets either: the connector already has `CONNECTOR_SECRET` and `OWNER_ID`.
 
 ### What wasn't tested
 

@@ -4,26 +4,12 @@ import { core, localToday, nut, OWNER_ID } from "../_shared/db.ts";
 import { getStatusInput } from "../_shared/queries.ts";
 import { formatStatus } from "../_shared/status.ts";
 import { isIsoDate, parseWeight } from "../_shared/validate.ts";
-
-type Result = { content: { type: "text"; text: string }[]; isError?: boolean };
-const ok = (text: string): Result => ({ content: [{ type: "text", text }] });
-const fail = (text: string): Result => ({ content: [{ type: "text", text }], isError: true });
-const json = (v: unknown): Result => ok(JSON.stringify(v, null, 2));
+import { registerDrumsTools } from "./drums.ts";
+import { fail, guard, json, ok, type Result } from "./result.ts";
 
 /** One-line confirmation + the status line, after every write. */
 async function done(confirmation: string): Promise<Result> {
   return ok(`${confirmation}\n${formatStatus(await getStatusInput())}`);
-}
-
-function guard<A>(fn: (a: A) => Promise<Result>) {
-  return async (a: A): Promise<Result> => {
-    try {
-      return await fn(a);
-    } catch (e) {
-      const msg = (e as { message?: string }).message ?? String(e);
-      return fail(`error: ${msg}`);
-    }
-  };
 }
 
 const dateArg = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "use YYYY-MM-DD");
@@ -248,4 +234,6 @@ Keys: goal_weight_kg, target_rate_kg_per_week (POSITIVE kg lost per week, e.g. 0
     ]);
     return json({ week_start: ws, balance, days, entries });
   }));
+
+  registerDrumsTools(server);
 }
