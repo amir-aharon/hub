@@ -21,7 +21,8 @@ const SHORTHAND = `The user is on a cut and logs in their own shorthand, e.g.:
 - "lunch: schnitzel, rice, salad, a bit of hummus" → a base meal; estimate it (log_food)
 - "how much room do I have left?" → get_today
 - "yesterday was a deficit day", "tuesday surplus" → tag_day
-- "the schnitzel was a small one, lower it" → get_today for the id, then update_food_entry`;
+- "the schnitzel was a small one, lower it" → get_today for the id, then update_food_entry
+- the status line mentions "meals to estimate" → call list_pending_food and estimate them (update_food_entry)`;
 
 export function registerTools(server: McpServer) {
   server.registerTool("log_weight", {
@@ -96,7 +97,7 @@ ${SHORTHAND}`,
   }));
 
   server.registerTool("update_food_entry", {
-    description: "Correct a logged food entry (get ids from get_today or get_week). Only pass fields to change.",
+    description: "Correct a logged food entry (get ids from get_today or get_week). Only pass fields to change. A pending entry (a meal to estimate, from list_pending_food) needs kcal_low, kcal_high and protein_g together; it becomes an estimate.",
     inputSchema: {
       id: z.number().int(),
       description: z.string().optional(),
@@ -108,10 +109,30 @@ ${SHORTHAND}`,
   }, guard(async ({ id, ...patch }) => {
     const clean = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
     if (Object.keys(clean).length === 0) return fail("nothing to change");
+    const { data: cur, error: ce } = await nut().from("food_entries").select("kind").eq("user_id", OWNER_ID).eq("id", id).maybeSingle();
+    if (ce) return fail(ce.message);
+    if (!cur) return fail(`no food entry with id ${id}`);
+    if (cur.kind === "pending") {
+      if (clean.kcal_low === undefined || clean.kcal_high === undefined || clean.protein_g === undefined) {
+        return fail("a meal to estimate needs kcal_low, kcal_high and protein_g together");
+      }
+      if ((clean.kcal_low as number) > (clean.kcal_high as number)) return fail("kcal_low must be ≤ kcal_high");
+      clean.kind = "estimate";
+    }
     const { data, error } = await nut().from("food_entries").update(clean).eq("user_id", OWNER_ID).eq("id", id).select("id");
     if (error) return fail(error.message);
     if (!data?.length) return fail(`no food entry with id ${id}`);
     return done(`updated entry ${id}`);
+  }));
+
+  server.registerTool("list_pending_food", {
+    description: "Meals Amir logged in the app without numbers (kind 'pending'), oldest first. Estimate each from its description as a kcal range plus protein_g, and save it with update_food_entry (kcal_low, kcal_high, protein_g together).",
+    inputSchema: {},
+  }, guard(async () => {
+    const { data, error } = await nut().from("food_entries").select("id,eaten_on,description")
+      .eq("user_id", OWNER_ID).eq("kind", "pending").order("eaten_on").order("logged_at");
+    if (error) return fail(error.message);
+    return json(data);
   }));
 
   server.registerTool("delete_food_entry", {
@@ -166,9 +187,9 @@ Resolve "yesterday" / "tuesday" to a YYYY-MM-DD date in the user's timezone (cal
 
   server.registerTool("set_target", {
     description: `Set a target. Targets are versioned: a new value applies from valid_from (default local today) and past days keep the old one.
-Keys: goal_weight_kg, target_rate_kg_per_week (POSITIVE kg lost per week, e.g. 0.6), kcal_budget_daily, protein_g_daily.`,
+Keys: goal_weight_kg, target_rate_kg_per_week (POSITIVE kg lost per week, e.g. 0.6), kcal_budget_daily, protein_g_daily, pace_tolerance_kg_per_week (how far the weekly rate may drift from target, either way, before the budget hint appears; default 0.25).`,
     inputSchema: {
-      key: z.enum(["goal_weight_kg", "target_rate_kg_per_week", "kcal_budget_daily", "protein_g_daily"]),
+      key: z.enum(["goal_weight_kg", "target_rate_kg_per_week", "kcal_budget_daily", "protein_g_daily", "pace_tolerance_kg_per_week"]),
       value: z.number(),
       valid_from: dateArg.optional(),
     },
