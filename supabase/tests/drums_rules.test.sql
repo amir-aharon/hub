@@ -217,5 +217,46 @@ select lives_ok(
 select is((select count(*)::int from drums.skill_steps st join drums.skills s on s.id = st.skill_id
            where s.user_id = :u3 and s.name = 'f_b2'), 2, 'save_skill saved the steps');
 
+-- Chat connector: owner-parameterised saves, run as the server side does (service_role, no auth.uid()).
+select set_config('request.jwt.claims', '', true);
+set local role service_role;
+select drums.save_skill_for(:u3, (select id from drums.skills where user_id = :u3 and name = 'f_b2'), 'f_owner', 'technique',
+  jsonb_build_array(jsonb_build_object('title', 'x'), jsonb_build_object('title', 'y'), jsonb_build_object('title', 'z')));
+reset role;
+select results_eq(
+  format('select s.name, s.category, st.position, st.title from drums.skills s join drums.skill_steps st on st.skill_id = s.id where s.user_id = %L and s.name = %L order by st.position', :u3, 'f_owner'),
+  $$ values ('f_owner', 'technique', 1, 'x'), ('f_owner', 'technique', 2, 'y'), ('f_owner', 'technique', 3, 'z') $$,
+  'save_skill_for saves name, category and steps for the given owner');
+
+select throws_ok(
+  format('select drums.save_skill_for(%L, %s, %L, %L, %L::jsonb)', :u3,
+         (select id from drums.skills where user_id = :u3 and name = 'f_t'), 'renamed', 'technique',
+         jsonb_build_array(jsonb_build_object('title', 'only'))),
+  'P0001', 'drums: step has sessions; rename or move it instead', 'save_skill_for refuses removing a used step');
+select is((select count(*)::int from drums.skills where user_id = :u3 and name = 'renamed'), 0,
+  'a refused save_skill_for leaves the name unchanged');
+
+select throws_ok(
+  format('select drums.save_skill_for(%L, %s, %L, %L, %L::jsonb)', '00000000-0000-0000-0000-000000000051',
+         (select id from drums.skills where user_id = :u3 and name = 'f_owner'), 'stolen', 'technique', '[]'),
+  'P0001', 'drums: skill not found', 'save_skill_for refuses another owner''s skill');
+
+-- The site: a signed-in user goes through the wrappers and cannot reach the *_for functions.
+select id as owned from drums.skills where user_id = :u3 and name = 'f_owner' \gset
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000053","role":"authenticated"}', true);
+set local role authenticated;
+select lives_ok(
+  format('select drums.save_skill(%s, %L, %L, %L::jsonb)', :owned, 'f_site', 'technique',
+         jsonb_build_array(jsonb_build_object('title', 'q'))),
+  'site save_skill still works through the wrapper');
+select throws_ok(
+  format('select drums.save_skill_for(%L, %s, %L, %L, %L::jsonb)', :u3, :owned, 'nope', 'technique', '[]'),
+  '42501', 'permission denied for function save_skill_for', 'authenticated cannot execute save_skill_for');
+select throws_ok(
+  format('select drums.save_steps_for(%L, %s, %L::jsonb)', :u3, :owned, '[]'),
+  '42501', 'permission denied for function save_steps_for', 'authenticated cannot execute save_steps_for');
+reset role;
+select is((select name from drums.skills where id = :owned), 'f_site', 'the site save went through');
+
 select * from finish();
 rollback;

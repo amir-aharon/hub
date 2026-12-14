@@ -9,3 +9,4 @@ export const BASE = process.env.FUNCTIONS_URL ?? "http://127.0.0.1:54321/functio
 export const WEIGH_TOKEN = env.WEIGH_TOKEN;
 export const WIDGET_TOKEN = env.WIDGET_TOKEN;
 export const CONNECTOR_SECRET = env.CONNECTOR_SECRET;
+export const OWNER_ID = env.OWNER_ID;
