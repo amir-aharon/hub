@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant reduced-transparency (@media (prefers-reduced-transparency: reduce));
+
 :root {
   color-scheme: dark;
 }
@@ -8,7 +10,7 @@ html,
 body,
 #root {
   min-height: 100%;
-  background: #0a0a0b;
+  background: #000;
 }
 
 body {
@@ -20,4 +22,38 @@ input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
+}
+
+/* Press feedback (scale 0.96), as in the demo's .press. */
+.press {
+  transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.press:active:not(:disabled) {
+  transform: scale(0.96);
+  transition-duration: 0.06s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .press,
+  .press:active:not(:disabled) {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* The status dot's pop on tagging (the demo's .pop). */
+.tag-pop {
+  animation: tag-pop 0.5s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+@keyframes tag-pop {
+  0% {
+    transform: scale(0.3);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tag-pop {
+    animation: none;
+  }
 }

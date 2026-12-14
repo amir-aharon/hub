@@ -6,6 +6,8 @@ export type StatusInput = {
   goalKg: number | null;
   weekBalance: number | null;
   unconfirmed: number;
+  /** All pending (meal to estimate) entries, any day. */
+  pendingCount: number;
 };
 
 const fmt1 = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
@@ -39,5 +41,6 @@ export function formatStatus(s: StatusInput): string {
   }
   if (s.weekBalance !== null) parts.push(`week ${s.weekBalance > 0 ? "+" : ""}${s.weekBalance}`);
   if (s.unconfirmed > 0) parts.push(`${s.unconfirmed} ${s.unconfirmed === 1 ? "day" : "days"} to confirm`);
+  if (s.pendingCount > 0) parts.push(`${s.pendingCount} ${s.pendingCount === 1 ? "meal" : "meals"} to estimate`);
   return parts.join(" · ");
 }

@@ -100,12 +100,13 @@ Each day has a status: **deficit**, **even**, or **surplus**.
 The estimates are rough, so the weight trend checks the budget. **(decided in principle; formula is a call)**
 
 - Once there are ≥ 14 days of data, compare the observed rate with the target rate.
-- If the loss is slower than the target by more than 0.15 kg/week for 2 consecutive weeks: implied excess ≈ (target rate − observed rate) × 7700 / 7 kcal per day, rounded to 50. Show "budget probably ~N too high".
+- Off pace is two-way. If the loss differs from the target by more than the tolerance (`pace_tolerance_kg_per_week`, default 0.25) for 2 consecutive weeks, the budget is off: `off_pace` = `slow` (losing less than planned) or `fast` (losing more).
+- Size of the gap: |target rate − observed rate| × 7700 / 7 kcal per day, rounded to 50. Slow: "budget probably ~N too high" (`pace_behind`). Fast: "losing faster than planned, budget could be ~N higher" (`pace_ahead`).
 - It's a hint only. The budget changes only when I change the target.
 
 ### Targets (in `core.targets`, versioned with `valid_from`)
 
-`goal_weight_kg`, `target_rate_kg_per_week`, `kcal_budget_daily`, `protein_g_daily`. I set them by chat or in the web app. The values come from me at setup. The original prompt said protein 140 g. The mockups above use example numbers.
+`goal_weight_kg`, `target_rate_kg_per_week`, `kcal_budget_daily`, `protein_g_daily`, `pace_tolerance_kg_per_week` (optional, default 0.25). I set them by chat or in the web app. The values come from me at setup. The original prompt said protein 140 g. The mockups above use example numbers.
 
 **(call)** Cut start: `cut_start_date`, stored in `core.settings` (it's a date, not a versioned number). The start weight is the 7-day average on that date. The goal-pace line runs from there at the target rate. If the rate changes later, the line bends at that date instead of restarting, so being behind pace can't disappear when a target changes.
 
@@ -141,7 +142,7 @@ The estimates are rough, so the weight trend checks the budget. **(decided in pr
 Record what happened, never derived numbers:
 
 - `nutrition.products`: name, aliases (text[]), kcal_per_serving, protein_g_per_serving, active.
-- `nutrition.food_entries`: eaten_on (local date), logged_at, description (my words), product_id (nullable), servings, kcal_low, kcal_high, protein_g, kind (`product` | `estimate`). For products, low = high.
+- `nutrition.food_entries`: eaten_on (local date), logged_at, description (my words), product_id (nullable), servings, kcal_low, kcal_high, protein_g, kind (`product` | `estimate` | `pending`). For products, low = high. `pending` is a meal logged but not yet estimated: kcal_low, kcal_high and protein_g are null (and only null for pending), so it isn't counted; the views expose `pending_count` ("Meals to estimate").
 - `nutrition.weigh_ins`: measured_at (timestamptz), weight_kg, source (`shortcut` | `chat` | `web`).
 - `nutrition.day_tags`: day (local date, unique per user), status (`deficit` | `even` | `surplus`), note.
 

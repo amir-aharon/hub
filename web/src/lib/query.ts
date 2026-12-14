@@ -3,6 +3,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { core, supabase } from './supabase'
 
 
+const REFETCH_EVENT = 'hub:refetch'
+/** Makes every mounted query reload (for example after the Plan sheet saves on a laptop). */
+export function refetchAll() {
+  window.dispatchEvent(new Event(REFETCH_EVENT))
+}
+
 export type QueryState<T> = { data: T | null; loading: boolean; error: string | null; reload: () => void }
 
 /** Runs `fn` on mount, on reload(), and when the app comes back to the foreground. */
@@ -41,9 +47,11 @@ export function useQuery<T>(fn: () => Promise<T>, deps: unknown[] = []): QuerySt
       if (document.visibilityState === 'visible') load()
     }
     document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener(REFETCH_EVENT, onVisible)
     return () => {
       cancel()
       document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener(REFETCH_EVENT, onVisible)
     }
   }, [load])
 

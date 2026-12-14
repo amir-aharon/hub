@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hub · Nutrition redesign demo</title>
+<style>
+:root{--g:#30D158;--o:#FF9F0A;--c:#64D2FF;--t2:rgba(235,235,245,.6);--fill:rgba(120,120,128,.28);--card:#1C1C1E;--sep:rgba(84,84,88,.6)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.wide .s-today[hidden],.wide .s-progress[hidden]{display:block!important}
+body{margin:0;background:#f2f2f7;color:#1d1d1f;font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:inherit}
+.page{max-width:1240px;margin:0 auto;padding:40px 24px 64px}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:28px}
+.top h1{margin:0;font-size:34px;line-height:1.1;letter-spacing:-.022em}
+.top p{margin:6px 0 0;color:#6e6e73;max-width:640px}
+.toggles{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tg{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:#3a3a3c;background:#fff;border-radius:999px;padding:8px 14px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.tg select{font:inherit;border:0;background:transparent;color:#1d1d1f;font-weight:600}
+.cards{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;align-items:flex-start}
+.col{width:360px;display:flex;flex-direction:column;gap:16px}
+.lbl{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#6e6e73;text-align:center}
+.notes{background:#fff;border-radius:20px;padding:16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.06);font-size:14px;color:#3a3a3c}
+.notes ul{margin:6px 0 0;padding-left:18px}.notes li{margin:4px 0}
+.phone{position:relative;width:360px;height:740px;border-radius:52px;background:#000;overflow:hidden;color:#fff;box-shadow:0 0 0 10px #1d1d1f,0 0 0 11px #3a3a3c,0 30px 60px rgba(0,0,0,.25);isolation:isolate;margin:11px 0}
+.laptop{position:relative;width:1100px;max-width:100%;height:700px;border-radius:18px;background:#000;overflow:hidden;color:#fff;box-shadow:0 0 0 12px #1d1d1f,0 0 0 13px #3a3a3c,0 30px 60px rgba(0,0,0,.25);isolation:isolate;margin:13px auto}
+.lapwrap{margin-top:64px;display:flex;flex-direction:column;gap:16px;align-items:center}
+.lapwrap .notes{max-width:1100px}
+.app{position:absolute;inset:0;background:#000}
+.scroll{position:absolute;inset:0;overflow-y:auto;padding:0 16px 104px;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.kicker{padding-top:56px;font-size:13px;line-height:18px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--t2)}
+.title{margin:2px 0 10px;font-size:34px;line-height:41px;font-weight:700;letter-spacing:-.022em}
+.tile{background:var(--card);border-radius:22px;padding:16px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.t2{color:var(--t2)}
+.num{font-variant-numeric:tabular-nums}
+.small{font-size:13px;line-height:18px}
+.row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stat{font-size:26px;line-height:32px;font-weight:600;letter-spacing:-.02em}
+.h2{margin:0;font-size:20px;line-height:25px;font-weight:700;letter-spacing:-.012em}
+.dot{display:block;width:10px;height:10px;border-radius:50%}
+.press{transition:transform .4s cubic-bezier(.2,.9,.3,1)}
+.press:active{transform:scale(.96);transition-duration:.06s}
+.pop{animation:pop .5s cubic-bezier(.3,1.7,.5,1)}
+@keyframes pop{0%{transform:scale(.3)}100%{transform:scale(1)}}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:82px;display:flex;background:rgba(22,22,24,.72);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border-top:.5px solid rgba(255,255,255,.14)}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding-top:7px;font-size:10px;font-weight:600;color:var(--t2);text-align:center}
+.tabbar button.on{color:var(--g)}
+.chart{touch-action:none;user-select:none;cursor:crosshair;display:block;width:100%}
+.fix{display:flex;gap:12px;align-items:flex-start;background:rgba(255,159,10,.14);border-radius:22px;padding:14px 16px}
+.seg{position:relative;display:grid;grid-template-columns:1fr 1fr;background:rgba(120,120,128,.24);border-radius:10px;padding:2px;height:36px}
+.seg .thumb{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:8px;background:#636366;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.seg button{position:relative;font-size:13px;font-weight:600;min-height:32px;text-align:center}
+.minis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:12px}
+.mini{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0;border-radius:14px}
+.mini[disabled]{opacity:.35;cursor:default}
+.scrim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+.tagBtn{height:68px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--fill);text-align:center}
+.tagBtn b{font-size:15px;font-weight:600}
+.tagBtn small{font-size:12px;line-height:14px;color:var(--t2);min-height:14px}
+.swipeZone{touch-action:pan-y;user-select:none}
+.navB{width:36px;height:32px;border-radius:10px;background:rgba(120,120,128,.24);font-size:20px;font-weight:600;text-align:center;color:#fff}
+.navB:disabled{opacity:.25;cursor:default}
+/* food log */
+.addBtn{width:44px;height:44px;margin:-10px -8px -10px 0;display:flex;align-items:center;justify-content:center}
+.addBtn span{width:30px;height:30px;border-radius:50%;background:rgba(48,209,88,.18);display:flex;align-items:center;justify-content:center}
+.entry{position:relative;overflow:hidden;border-top:1px solid var(--sep)}
+.entries .entry:first-child{border-top:0}
+.entry .del{position:absolute;top:0;bottom:0;right:0;width:100%;display:flex;justify-content:flex-end;align-items:center;padding-right:24px;background:#FF453A;color:#fff;font-weight:600}
+.entry .fg{position:relative;background:var(--card);display:flex;gap:12px;align-items:center;padding:11px 0;touch-action:pan-y;user-select:none;cursor:pointer;width:100%}
+.qm{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px dashed var(--o);color:var(--o);display:flex;align-items:center;justify-content:center;font-weight:700}
+.sheet{position:absolute;left:8px;right:8px;bottom:8px;max-height:640px;overflow:hidden;border-radius:40px;background:rgba(44,44,46,.96);backdrop-filter:blur(30px) saturate(160%);-webkit-backdrop-filter:blur(30px) saturate(160%);box-shadow:0 24px 70px rgba(0,0,0,.7);border-top:.5px solid rgba(255,255,255,.16);padding:8px 18px 20px;touch-action:none;transform:translate3d(0,900px,0)}
+.sheetBody{max-height:590px;overflow-y:auto;scrollbar-width:none;margin:0 -4px;padding:0 4px}
+.sheetBody::-webkit-scrollbar{display:none}
+.laptop .sheet{left:50%;right:auto;width:480px;margin-left:-240px;max-height:640px}
+.laptop .sheetBody{max-height:590px}
+.grab{width:36px;height:5px;border-radius:3px;background:rgba(235,235,245,.3);margin:0 auto}
+.sec{font-size:13px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--t2);margin:16px 4px 6px;display:flex;justify-content:space-between;align-items:baseline}
+.sec .lnk{text-transform:none;letter-spacing:0;color:var(--g);font-size:15px;font-weight:500}
+.group{background:rgba(120,120,128,.16);border-radius:16px;padding:0 14px}
+.tile.group{background:var(--card)}
+.prow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--sep);width:100%;min-height:44px}
+.prow:first-child{border-top:0}
+.chev{color:rgba(235,235,245,.3);font-size:20px;line-height:1}
+.step{display:flex;align-items:center;gap:2px;background:rgba(120,120,128,.24);border-radius:10px}
+.step button{width:40px;height:36px;font-size:20px;font-weight:500;text-align:center}
+.step b{min-width:18px;text-align:center;font-variant-numeric:tabular-nums}
+.field{width:100%;min-width:0;height:44px;border-radius:12px;border:0;background:rgba(120,120,128,.24);color:#fff;font:inherit;padding:0 12px;outline:none}
+.field:focus{box-shadow:inset 0 0 0 2px #30D158}
+.field::placeholder{color:rgba(235,235,245,.45)}
+.flabel{font-size:13px;color:var(--t2);margin:12px 4px 6px;display:block}
+.primary{width:100%;height:50px;border-radius:16px;background:#30D158;color:#000;font-weight:600;font-size:17px;text-align:center}
+.primary:disabled{background:rgba(120,120,128,.3);color:rgba(235,235,245,.45);cursor:default}
+.danger{width:100%;height:50px;border-radius:16px;background:rgba(255,69,58,.16);color:#FF453A;font-weight:600;font-size:17px;text-align:center}
+.toast{position:absolute;left:16px;right:16px;bottom:94px;height:50px;border-radius:16px;display:flex;align-items:center;gap:12px;padding:0 6px 0 16px;background:rgba(58,58,60,.96);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 10px 30px rgba(0,0,0,.5);transform:translate3d(0,160px,0)}
+.toast button{height:44px;padding:0 12px;color:#30D158;font-weight:600}
+.laptop .toast{left:16px;right:auto;width:368px;bottom:20px}
+.setup{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.pill{height:40px;padding:0 16px;border-radius:999px;background:rgba(48,209,88,.18);color:#30D158;font-weight:600}
+.gear{display:none;width:40px;height:40px;border-radius:50%;background:rgba(120,120,128,.24);align-items:center;justify-content:center}
+/* laptop: Today on the left, Progress on the right, Plan as a sheet */
+.wide .tabbar{display:none}
+.wide .s-today,.wide .s-progress{display:block!important}
+.wide .s-today{right:auto;width:400px;padding-bottom:28px;border-right:.5px solid rgba(84,84,88,.5)}
+.wide .s-progress{left:400px;padding:0 28px 28px}
+.wide .kicker{padding-top:28px}
+.wide .gear{display:flex}
+.wide .pA{display:flex;gap:24px;align-items:center}
+.wide .pA>div:first-child{margin:0!important;flex:none}
+.wide .pA .stack{flex:1;min-width:0}
+.pgrid .pB{margin-top:12px}
+.wide .pgrid .pB{margin-top:16px}
+body.reduce .press,body.reduce .press:active{transition:none;transform:none}
+body.reduce .pop{animation:none}
+@media (prefers-reduced-transparency:reduce){.tabbar,.sheet,.toast{backdrop-filter:none;-webkit-backdrop-filter:none;background:#1C1C1E}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <div>
+      <h1>Nutrition redesign · demo</h1>
+      <p>Every screen in the design doc, live. Three phones start on Today, Progress and Plan (each phone is the whole app, so the tab bar works on all of them). Below them, the laptop layout. Pick a scenario to see the other states.</p>
+    </div>
+    <div class="toggles">
+      <label class="tg">Scenario
+        <select id="scn">
+          <option value="on">On pace</option>
+          <option value="slow">Too slow (off pace)</option>
+          <option value="fast">Too fast (off pace)</option>
+          <option value="flat">Not losing</option>
+          <option value="few">Fewer than 7 weigh-ins</option>
+          <option value="first">First run (nothing set)</option>
+        </select>
+      </label>
+      <label class="tg"><input type="checkbox" id="rm"> Reduced motion</label>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="col">
+      <div class="lbl">Today</div>
+      <div class="phone" id="P1"></div>
+      <div class="notes"><b>Try</b>
+        <ul>
+          <li>The <b>dashed “?” row</b> is a meal saved without numbers. It counts as nothing on the ring, and a dashed “1 meal to estimate” pill sits under the ring. Tap it and type numbers to turn it into a normal estimate.</li>
+          <li><b>Swipe the ring sideways</b> to move a day at a time (it rubber-bands at today), or tap a day in the week strip.</li>
+          <li><b>+</b> to add food; <b>Edit</b> in that sheet jumps to your products.</li>
+          <li><b>Tag the day</b> slides on its own: swipe it right (or tap ‹) to tag yesterday and earlier, while the ring and food stay on today. A green outline in the week strip shows which day the tile is on.</li>
+          <li>Swipe a food row left to delete, with Undo.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col">
+      <div class="lbl">Progress</div>
+      <div class="phone" id="P2"></div>
+      <div class="notes"><b>Try</b>
+        <ul>
+          <li>Drag across the chart: the ring goes back in time with you, then springs back.</li>
+          <li>Tap the Goal tile, or <b>To goal</b>, to zoom out to the ETA.</li>
+          <li>Switch the scenario to <b>Too slow</b> or <b>Too fast</b>: the ring, the Rate tile and the card turn on together. Then raise <b>Pace tolerance</b> in Plan and watch them go back to green.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col">
+      <div class="lbl">Plan</div>
+      <div class="phone" id="P3"></div>
+      <div class="notes"><b>Try</b>
+        <ul>
+          <li>Tap any target to change it. A change applies from today, and every screen on this page updates.</li>
+          <li>Products: tap to edit, or add one. New products show up in the + sheet on Today.</li>
+          <li>Scenario <b>First run</b> shows “Not set” here, and a “Set your goal to start” prompt on Today and Progress.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="lapwrap">
+    <div class="lbl">Laptop · Today and Progress side by side</div>
+    <div class="laptop" id="L1"></div>
+    <div class="notes">At 900 px wide and up: the day you're looking at stays on the left, and Progress fills the rest. There's no tab bar. The <b>gear</b> next to Progress opens Plan as a sheet; tapping a target inside it opens its editor, and Save comes back to Plan. Food sheets open centered. Logging a meal on the left and watching the week on the right happen on one screen.</div>
+  </div>
+</div>
+
+<template id="tpl">
+  <div class="app">
+    <!-- ============ PROGRESS ============ -->
+    <div class="scroll s-progress">
+      <div class="row" style="align-items:flex-end"><div><div class="kicker pk">The cut · week 4</div><div class="title">Progress</div></div>
+        <button class="gear press" aria-label="Plan" style="margin-bottom:12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#30D158" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button></div>
+      <div class="tile setup setupP" hidden>
+        <div class="h2">Set your goal to start</div>
+        <div class="small t2">Goal weight, rate, budget, protein and the day your cut started. The ring fills from there once you weigh in.</div>
+        <button class="pill press toPlan">Open Plan</button>
+      </div>
+      <div class="pgrid">
+        <div class="pA">
+          <div style="display:flex;justify-content:center;margin:0 0 12px">
+            <div style="position:relative;width:230px;height:230px">
+              <svg width="230" height="230" viewBox="0 0 230 230" aria-hidden="true" style="transform:rotate(-90deg)">
+                <circle class="trk" cx="115" cy="115" r="98" fill="none" stroke-width="26"/>
+                <circle class="arc" cx="115" cy="115" r="98" fill="none" stroke-width="26" stroke-linecap="round" stroke-dasharray="0 999"/>
+                <circle class="plan" cx="115" cy="115" r="98" fill="none" stroke="#fff" stroke-width="32" stroke-dasharray="2.5 999"/>
+              </svg>
+              <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+                <div class="small t2 rk">7-day average</div>
+                <div class="num" style="font-size:50px;line-height:54px;font-weight:600;letter-spacing:-.04em"><span class="cur"></span><span style="font-size:20px;color:var(--t2)"> kg</span></div>
+                <div class="t2 small pct"></div>
+              </div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="fix" hidden><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" style="flex:none;margin-top:1px"><circle cx="11" cy="11" r="9.5" fill="none" stroke="#FF9F0A" stroke-width="2"/><path d="M11 6.5v5.5M11 15.2v.3" stroke="#FF9F0A" stroke-width="2.2" stroke-linecap="round"/></svg><div><div style="font-weight:600" class="fixT"></div><div class="small t2 fixS"></div></div></div>
+            <div class="grid2">
+              <div class="tile" style="padding:14px 16px"><div class="small t2">Rate</div><div class="stat num rate"></div><div class="small t2 rateS"></div></div>
+              <button class="tile press goalTile" style="padding:14px 16px;text-align:left"><div class="small t2 goalL"></div><div class="stat num eta"></div><div class="small t2 etad"></div></button>
+            </div>
+          </div>
+        </div>
+        <div class="pB">
+          <div class="tile chartTile" style="padding:14px 12px 12px">
+            <div class="row" style="padding:0 4px"><span class="h2 ct">Last 4 weeks</span><span class="small num t2 rv"></span></div>
+            <svg class="chart" style="margin-top:8px"></svg>
+            <div class="seg" style="margin:10px 4px 0"><div class="thumb"></div><button class="s0" aria-pressed="true">Last 4 weeks</button><button class="s1" aria-pressed="false">To goal</button></div>
+            <div class="small t2 chartNote" style="padding:10px 4px 0">Band: where the plan says you should be. Dashed: where this pace lands.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- ============ DAY (today or any past day) ============ -->
+    <div class="scroll s-today" hidden>
+      <div class="kicker dk">Saturday, Dec 12</div>
+      <div class="row" style="align-items:center;margin:2px 0 8px"><div class="title dt" style="margin:0">Today</div><button class="backToday press" hidden style="height:36px;padding:0 14px;border-radius:999px;background:rgba(48,209,88,.18);color:#30D158;font-weight:600;font-size:15px">Today</button></div>
+      <div class="tile" style="padding:12px 10px 8px">
+        <div class="row" style="padding:0 6px"><span class="small t2" style="font-weight:600;letter-spacing:.02em;text-transform:uppercase">This week</span><span class="small t2">Balance <b class="num bal" style="color:var(--g)">+3</b></span></div>
+        <div class="minis" style="margin-top:6px"></div>
+      </div>
+      <div class="dayview">
+      <div class="tile setup setupT" hidden style="margin-top:12px">
+        <div class="h2">Set your goal to start</div>
+        <div class="small t2">You can log food already. Once there's a budget, the ring shows how much room is left.</div>
+        <button class="pill press toPlan">Open Plan</button>
+      </div>
+      <div class="swipeZone">
+      <div style="display:flex;justify-content:center;margin:14px 0 10px">
+        <button class="ringbtn press" style="position:relative;width:230px;height:230px;border-radius:50%" aria-label="Budget and protein for this day. Tap to switch the reading.">
+          <svg width="230" height="230" viewBox="0 0 250 250" aria-hidden="true" style="transform:rotate(-90deg)">
+            <circle class="r-trk" cx="125" cy="125" r="108" fill="none" stroke="rgba(48,209,88,.18)" stroke-width="24"/>
+            <circle class="r-hi" cx="125" cy="125" r="108" fill="none" stroke="rgba(48,209,88,.45)" stroke-width="24" stroke-linecap="round" stroke-dasharray="0 999"/>
+            <circle class="r-lo" cx="125" cy="125" r="108" fill="none" stroke="#30D158" stroke-width="24" stroke-linecap="round" stroke-dasharray="0 999"/>
+            <circle class="r-ptrk" cx="125" cy="125" r="80" fill="none" stroke="rgba(100,210,255,.18)" stroke-width="24"/>
+            <circle class="r-p" cx="125" cy="125" r="80" fill="none" stroke="#64D2FF" stroke-width="24" stroke-linecap="round" stroke-dasharray="0 999"/>
+          </svg>
+          <span style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center"><span class="cv num" style="font-size:46px;line-height:50px;font-weight:600;letter-spacing:-.04em">840</span><span class="cl t2" style="font-size:14px">kcal left</span></span>
+        </button>
+      </div>
+      <div style="display:flex;justify-content:center;margin:-2px 0 10px"><span class="cp" hidden style="font-size:13px;font-weight:600;color:var(--o);border:1.5px dashed var(--o);border-radius:999px;padding:3px 12px">1 meal to estimate</span></div>
+      <div class="tile" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px 16px">
+        <div><div style="display:flex;align-items:center;gap:6px" class="small t2"><i class="dot" style="background:var(--g)"></i>Eaten</div><div class="num" style="font-size:22px;font-weight:600;white-space:nowrap"><span class="eatV">~1,160</span><span class="t2 eatOf" style="font-size:15px;font-weight:500"></span></div></div>
+        <div><div style="display:flex;align-items:center;gap:6px" class="small t2"><i class="dot" style="background:var(--c)"></i>Protein</div><div class="num" style="font-size:22px;font-weight:600;white-space:nowrap"><span class="protV">96</span><span class="t2 protOf" style="font-size:15px;font-weight:500"></span></div></div>
+      </div>
+      </div>
+      <div class="stack" style="margin-top:12px">
+        <div class="tile" style="overflow:hidden">
+          <div class="row" style="align-items:center"><h2 class="h2">Tag the day</h2><span class="small tagState" style="font-weight:600"></span></div>
+          <div class="tagInner swipeZone">
+            <div class="row" style="align-items:center;margin-top:8px"><button class="tPrev navB press" aria-label="Previous day">‹</button><span class="tagDay" style="font-weight:600;font-size:15px"></span><button class="tNext navB press" aria-label="Next day">›</button></div>
+            <div class="tagSeg" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px"></div>
+            <div class="small t2 tagNote" style="margin-top:10px"></div>
+          </div>
+        </div>
+        <div class="tile" style="padding:14px 16px 4px">
+          <div class="row" style="align-items:center"><h2 class="h2">Food</h2><button class="addBtn press" aria-label="Add food"><span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="#30D158" stroke-width="2.4" stroke-linecap="round"/></svg></span></button></div>
+          <div class="entries" style="margin-top:6px"></div>
+          <div class="small t2 logNote" style="padding:10px 0 12px;border-top:1px solid var(--sep)">Dinner usually goes unlogged. That's expected.</div>
+        </div>
+      </div>
+      </div>
+    </div>
+    <!-- ============ PLAN ============ -->
+    <div class="scroll s-plan" hidden>
+      <div class="kicker">Targets, products, account</div>
+      <div class="title">Plan</div>
+      <div class="planBody"></div>
+    </div>
+    <div class="tabbar">
+      <button class="tb-today"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="14" cy="14" r="9.5"/><circle cx="14" cy="14" r="4.5"/></svg>Today</button>
+      <button class="tb-progress"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8l6.5 6 4.5-3.5L24 18"/><path d="M18 18h6v-6"/></svg>Progress</button>
+      <button class="tb-plan"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 8h16M6 14h16M6 20h16"/><circle cx="10" cy="8" r="2" fill="#000"/><circle cx="18" cy="14" r="2" fill="#000"/><circle cx="12" cy="20" r="2" fill="#000"/></svg>Plan</button>
+    </div>
+  </div>
+  <div class="scrim"></div>
+  <div class="toast" role="status"><span class="toastT" style="flex:1;font-size:15px"></span><button class="undo">Undo</button></div>
+  <div class="sheet" role="dialog" aria-label="Sheet">
+    <div class="grab"></div>
+    <div class="sheetBody"></div>
+  </div>
+</template>
+
+<script>
+(function(){
+let REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rm = document.getElementById('rm'); rm.checked = REDUCED; document.body.classList.toggle('reduce', REDUCED);
+rm.addEventListener('change', () => { REDUCED = rm.checked; document.body.classList.toggle('reduce', REDUCED); });
+
+class Spring {
+  constructor(x, onUpdate, eps) { this.x = x; this.v = 0; this.target = x; this.on = onUpdate; this.eps = eps || 0.3; this.raf = 0; this.tick = this.tick.bind(this); }
+  to(target, o) {
+    o = o || {}; this.target = target; this.d = o.damping || 1; this.r = o.response || 0.35; this.done = o.onDone;
+    if (o.velocity !== undefined) this.v = o.velocity;
+    if (REDUCED) { this.stop(); this.x = target; this.v = 0; this.on(this.x); if (this.done) this.done(); return; }
+    if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame(this.tick); }
+  }
+  tick(t) {
+    const dt = Math.min(0.05, Math.max(0, (t - this.last) / 1000)); this.last = t;
+    const k = Math.pow(2 * Math.PI / this.r, 2), c = 4 * Math.PI * this.d / this.r, n = 8, h = dt / n;
+    for (let i = 0; i < n; i++) { const a = -k * (this.x - this.target) - c * this.v; this.v += a * h; this.x += this.v * h; }
+    if (Math.abs(this.x - this.target) < this.eps && Math.abs(this.v) < this.eps * 20) { this.x = this.target; this.v = 0; this.raf = 0; this.on(this.x); if (this.done) this.done(); return; }
+    this.on(this.x); this.raf = requestAnimationFrame(this.tick);
+  }
+  set(x) { this.stop(); this.x = x; this.v = 0; this.on(x); }
+  stop() { cancelAnimationFrame(this.raf); this.raf = 0; }
+}
+const buzz = () => { try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} };
+class Tracker {
+  constructor() { this.h = []; }
+  add(v, t) { this.h.push({ v, t }); while (this.h.length > 2 && t - this.h[0].t > 100) this.h.shift(); }
+  velocity(now) { const h = this.h; if (h.length < 2) return 0; const a = h[0], b = h[h.length - 1]; if (now - b.t > 80) return 0; const dt = (b.t - a.t) / 1000; return dt > 0.008 ? (b.v - a.v) / dt : 0; }
+}
+const project = (v) => (v / 1000) * 0.998 / (1 - 0.998);
+const rubber = (o, dim) => { const c = 0.55, a = Math.abs(o); return Math.sign(o) * (a * dim * c) / (dim + c * a); };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = (n) => Number(n).toLocaleString('en-US');
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/* ---------- shared state: targets, products, scenario ---------- */
+const DEFAULT_T = { goal: 76, rate: 0.6, budget: 2000, protein: 150, tol: 0.25, cutStart: 'Nov 15, 2026', tz: 'Asia/Jerusalem' };
+let T = Object.assign({}, DEFAULT_T);
+const PRODUCTS = { shake: { name: 'Shake', aliases: 'breakfast shake', kcal: 280, p: 40, active: true }, bar: { name: 'Protein bar', aliases: 'bar', kcal: 200, p: 20, active: true }, pudding: { name: 'Protein pudding', aliases: 'pudding', kcal: 180, p: 20, active: true } };
+let pid = 0;
+const SCN = {
+  on:   { rate: -0.6,  n: 28, off: 0 },
+  slow: { rate: -0.3,  n: 28, off: 0 },
+  fast: { rate: -0.95, n: 28, off: 0 },
+  flat: { rate: 0.1,   n: 28, off: 0 },
+  few:  { rate: -0.6,  n: 5,  off: 23, gaps: [2] },
+  first:{ rate: -0.6,  n: 0,  off: 0 } };
+let scn = 'on';
+const phones = [];
+function rerenderAll() { D = gen(); phones.forEach(p => p.refresh()); }
+
+/* ---------- weight data ---------- */
+const START = 84.5;
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dateOf = (i) => { const d = new Date(Date.UTC(2026, 10, 15 + D.off + i)); return MON[d.getUTCMonth()] + ' ' + d.getUTCDate(); };
+const PLAN = () => -T.rate;
+const planAt = (i) => START + PLAN() / 7 * i;
+const fracOf = (kg) => Math.max(0, Math.min(1, (START - kg) / (START - T.goal)));
+const unset = () => T.goal == null || T.rate == null || T.cutStart == null;
+function gen() {
+  const s = SCN[scn], n = s.n;
+  if (!n || unset()) return { none: true, n: 0, off: 0, w: [], avg: [] };
+  const w = [];
+  for (let i = 0; i < n; i++) w.push((s.gaps || []).indexOf(i) >= 0 ? null : Math.round((START + s.rate / 7 * i + 0.28 * Math.sin(i * 1.9) + 0.14 * Math.sin(i * 0.7 + 1)) * 10) / 10);
+  const avg = w.map((_, i) => { const xs = w.slice(Math.max(0, i - 6), i + 1).filter(v => v !== null); return xs.reduce((a, b) => a + b, 0) / xs.length; });
+  const pts = []; w.forEach((y, x) => { if (y !== null && x >= n - 14) pts.push([x, y]); });
+  let slope = null;
+  if (pts.length >= 7) {
+    const mx = pts.reduce((a, p) => a + p[0], 0) / pts.length, my = pts.reduce((a, p) => a + p[1], 0) / pts.length; let nu = 0, de = 0;
+    pts.forEach(([x, y]) => { nu += (x - mx) * (y - my); de += (x - mx) * (x - mx); });
+    slope = nu / de * 7;
+  }
+  const cur = avg[n - 1], eta = slope !== null && slope < 0 ? Math.ceil((cur - T.goal) / -slope) : null;
+  const diff = slope === null ? 0 : slope - PLAN();
+  const off = slope === null ? null : diff > T.tol ? 'slow' : -diff > T.tol ? 'fast' : null;
+  const weeksIn = Math.floor((n - 1) / 7);
+  return { n, off: s.off, w, avg, slope, cur, eta, offPace: off, count: pts.length,
+    hint: off ? Math.round(Math.abs(diff) * 7700 / 7 / 50) * 50 : null,
+    week: weeksIn + 1, planEta: Math.max(0, Math.ceil((START - T.goal) / T.rate) - weeksIn), etaDate: null };
+}
+let D = gen();
+const rateTxt = (s) => (s < 0 ? '↓' : '↑') + Math.abs(s).toFixed(1) + ' kg';
+const statusCol = () => D.offPace ? '#FF9F0A' : '#30D158';
+const yRange = () => { const all = D.w.filter(v => v !== null).concat([planAt(0), planAt(D.n - 1) - 0.3]); return [Math.floor(Math.min.apply(null, all) - 0.3), Math.ceil(Math.max.apply(null, all) + 0.3)]; };
+
+function drawChart(svg, o) {
+  const W = o.w, H = o.h, L = 4, R = 34, T_ = 14, B = 22, N = D.n;
+  const X = (i) => L + i / Math.max(1, o.xMax) * (W - L - R), Y = (v) => T_ + (o.yMax - v) / (o.yMax - o.yMin) * (H - T_ - B);
+  let s = '';
+  for (let k = Math.ceil(o.yMin); k <= Math.floor(o.yMax); k += 1) { if (o.yStep === 2 && k % 2) continue; s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(k) + '" y2="' + Y(k) + '" stroke="rgba(84,84,88,.5)"/><text x="' + (W - R + 6) + '" y="' + (Y(k) + 4) + '" fill="rgba(235,235,245,.6)" font-size="11">' + k + '</text>'; }
+  const top = [], bot = [], end = Math.max(N - 1, o.xMax);
+  for (let i = 0; i <= end; i += 1) { top.push(X(i) + ',' + Y(planAt(i) + 0.25)); bot.unshift(X(i) + ',' + Y(planAt(i) - 0.25)); }
+  s += '<polygon points="' + top.concat(bot).join(' ') + '" fill="rgba(48,209,88,.14)"/>';
+  s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(T.goal) + '" y2="' + Y(T.goal) + '" stroke="#30D158" stroke-width="1.5" stroke-dasharray="2 4" opacity="' + o.goal + '"/>';
+  if (D.eta) {
+    const xe = N - 1 + D.eta * 7;
+    s += '<line x1="' + X(N - 1) + '" y1="' + Y(D.cur) + '" x2="' + X(xe) + '" y2="' + Y(T.goal) + '" stroke="' + statusCol() + '" stroke-width="2" stroke-dasharray="4 5" opacity="' + o.goal + '"/>';
+    s += '<circle cx="' + X(xe) + '" cy="' + Y(T.goal) + '" r="4" fill="' + statusCol() + '" opacity="' + o.goal + '"/>';
+    s += '<text x="' + Math.min(X(xe), W - R - 4) + '" y="' + (Y(T.goal) - 9) + '" text-anchor="end" fill="' + statusCol() + '" font-size="11" font-weight="600" opacity="' + o.goal + '">' + D.etaDate + '</text>';
+  }
+  s += '<path d="' + D.w.map((v, i) => v === null ? '' : 'M' + (X(i) - 2.2) + ' ' + Y(v) + 'a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0').join('') + '" fill="rgba(235,235,245,.5)"/>';
+  s += '<path d="' + D.avg.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ') + '" fill="none" stroke="#64D2FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+  if (o.scrub !== null) { const i = o.scrub; s += '<line x1="' + X(i) + '" x2="' + X(i) + '" y1="' + T_ + '" y2="' + (H - B) + '" stroke="rgba(235,235,245,.6)"/><circle cx="' + X(i) + '" cy="' + Y(D.avg[i]) + '" r="5.5" fill="#64D2FF" stroke="#1C1C1E" stroke-width="2.5"/>'; }
+  o.labels.forEach(([i, t], k) => { s += '<text x="' + X(i) + '" y="' + (H - 6) + '" text-anchor="' + (k === 0 ? 'start' : 'end') + '" fill="rgba(235,235,245,.6)" font-size="11">' + t + '</text>'; });
+  svg.innerHTML = s;
+}
+
+/* ---------- day data ---------- */
+const WD = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const COL = { deficit: '#30D158', even: 'rgba(235,235,245,.6)', surplus: '#FF9F0A' };
+const TINT = { deficit: 'rgba(48,209,88,.2)', even: 'rgba(235,235,245,.14)', surplus: 'rgba(255,159,10,.2)' };
+const TODAY = 5;
+const mkDays = () => [
+  { wd: 1, n: 7, status: 'deficit', confirmed: true }, { wd: 2, n: 8, status: 'deficit', confirmed: true },
+  { wd: 3, n: 9, status: 'surplus', confirmed: true }, { wd: 4, n: 10, status: null, confirmed: false },
+  { wd: 5, n: 11, status: null, confirmed: false }, { wd: 6, n: 12, status: null, confirmed: false },
+  { wd: 0, n: 13, status: null, confirmed: false }];
+
+/* ---------- one device = the whole module ---------- */
+function Phone(el, startTab, wide) {
+  el.appendChild(document.getElementById('tpl').content.cloneNode(true));
+  const q = (s) => el.querySelector(s), qa = (s) => el.querySelectorAll(s);
+  const app = q('.app'); if (wide) app.classList.add('wide');
+  const views = { progress: q('.s-progress'), today: q('.s-today'), plan: q('.s-plan') };
+  let cur = startTab;
+  function tab(name) {
+    cur = name;
+    if (!wide) Object.keys(views).forEach(k => views[k].hidden = k !== name);
+    ['today', 'progress', 'plan'].forEach(k => q('.tb-' + k).classList.toggle('on', name === k));
+    if (name === 'today' || wide) fillRings();
+  }
+  q('.tb-today').addEventListener('click', () => { if (cur === 'today') goDay(TODAY); tab('today'); });
+  q('.tb-progress').addEventListener('click', () => tab('progress'));
+  q('.tb-plan').addEventListener('click', () => tab('plan'));
+  function openPlan(focus) {
+    if (wide) { present(planSheet); return; }
+    if (sheetOpen) closeSheet();
+    tab('plan');
+    if (focus) { const t = views.plan.querySelector(focus); if (t) setTimeout(() => t.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' }), 50); }
+  }
+  qa('.toPlan').forEach(b => b.addEventListener('click', () => openPlan()));
+  q('.gear').addEventListener('click', () => openPlan());
+
+  /* ----- Progress: ring + chart, wired together ----- */
+  const CW = wide ? 580 : 320, CH = wide ? 260 : 230;
+  const C = 2 * Math.PI * 98, arc = q('.arc'), plan = q('.plan'), svg = q('.chart'), thumb = q('.thumb');
+  svg.setAttribute('viewBox', '0 0 ' + CW + ' ' + CH);
+  let scrub = null, mode = 0;
+  const ring = new Spring(0, (f) => arc.setAttribute('stroke-dasharray', (C * f) + ' 999'), 0.0005);
+  const tick = new Spring(0, (f) => plan.setAttribute('stroke-dashoffset', -(C * f - 1.25)), 0.0005);
+  const zoom = new Spring(0, () => chart(), 0.001);
+  const th = new Spring(0, (t) => { thumb.style.transform = 'translateX(' + (t * 100) + '%)'; }, 0.002);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const xEndGoal = () => D.eta ? D.n - 1 + D.eta * 7 + 4 : D.n - 1;
+  function chart() {
+    if (D.none) return;
+    const t = Math.max(0, Math.min(1.05, zoom.x)), [lo, hi] = yRange();
+    const far = t > 0.5 && D.eta;
+    drawChart(svg, { w: CW, h: CH, xMax: lerp(D.n - 1, xEndGoal(), t), yMin: lerp(lo, Math.min(lo, T.goal - 0.6), t), yMax: hi, yStep: t > 0.5 && !(D.n < 7) ? 2 : 1,
+      goal: t, scrub, labels: [[0, dateOf(0)], [far ? xEndGoal() - 4 : D.n - 1, far ? D.etaDate : dateOf(D.n - 1)]] });
+  }
+  function ringState() {
+    if (D.none) return;
+    const day = scrub === null ? D.n - 1 : scrub, kg = scrub === null ? D.cur : D.avg[scrub];
+    ring.to(fracOf(kg), { response: scrub === null ? 0.5 : 0.22 });
+    tick.to(fracOf(planAt(day)), { response: scrub === null ? 0.5 : 0.22 });
+    q('.cur').textContent = kg.toFixed(1);
+    q('.rk').textContent = scrub === null ? '7-day average' : dateOf(scrub);
+    q('.pct').textContent = Math.round(fracOf(kg) * 100) + '% of the way to ' + T.goal;
+    q('.rv').textContent = scrub === null ? '' : (D.w[scrub] === null ? 'no weigh-in' : D.w[scrub].toFixed(1) + ' kg weigh-in');
+  }
+  (function scrubbable() {
+    let down = false;
+    const at = (e) => {
+      if (D.none) return;
+      const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * CW;
+      const xMax = lerp(D.n - 1, xEndGoal(), Math.max(0, Math.min(1, zoom.x)));
+      const i = Math.max(0, Math.min(D.n - 1, Math.round((x - 4) / (CW - 38) * xMax)));
+      if (i !== scrub) { scrub = i; ringState(); chart(); }
+    };
+    const end = () => { down = false; if (scrub !== null) { scrub = null; ringState(); chart(); } };
+    svg.addEventListener('pointerdown', (e) => { down = true; svg.setPointerCapture(e.pointerId); at(e); });
+    svg.addEventListener('pointermove', (e) => { if (down || e.pointerType === 'mouse') at(e); });
+    svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+    svg.addEventListener('pointerleave', () => { if (!down) end(); });
+  })();
+  function setMode(m) {
+    mode = m; q('.s0').setAttribute('aria-pressed', m === 0); q('.s1').setAttribute('aria-pressed', m === 1);
+    q('.ct').textContent = m ? 'To goal' : (D.n < 28 ? 'Since the start' : 'Last 4 weeks');
+    th.to(m, { response: 0.3 }); zoom.to(m, { response: 0.55 });
+  }
+  q('.s0').addEventListener('click', () => setMode(0));
+  q('.s1').addEventListener('click', () => setMode(1));
+  q('.goalTile').addEventListener('click', () => {
+    if (!wide) q('.chartTile').scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'end' });
+    setTimeout(() => setMode(1), REDUCED || wide ? 0 : 250);
+  });
+  function renderProgress() {
+    q('.setupP').hidden = !D.none; q('.pgrid').hidden = !!D.none;
+    if (D.none) { q('.pk').textContent = 'The cut'; return; }
+    if (D.eta) D.etaDate = dateOf(D.n - 1 + D.eta * 7);
+    q('.pk').textContent = 'The cut · week ' + D.week;
+    const col = statusCol();
+    q('.trk').setAttribute('stroke', D.offPace ? 'rgba(255,159,10,.18)' : 'rgba(48,209,88,.18)');
+    arc.setAttribute('stroke', col);
+    const r = q('.rate'), rs = q('.rateS'), e = q('.eta'), ed = q('.etad');
+    e.style.fontSize = ''; e.style.lineHeight = '';
+    q('.goalL').textContent = 'Goal ' + T.goal + ' kg ›';
+    if (D.slope === null) {
+      r.textContent = '–'; r.style.color = '#fff';
+      rs.textContent = 'Need 7 weigh-ins · ' + D.count + ' so far';
+      e.textContent = '–'; ed.textContent = 'Once there\'s a rate';
+    } else {
+      r.textContent = rateTxt(D.slope); r.style.color = col;
+      rs.textContent = 'plan ↓' + T.rate + ' · ±' + T.tol;
+      if (D.eta) { e.textContent = '~' + D.eta + ' wks'; ed.textContent = 'around ' + D.etaDate + (D.offPace ? ' · plan ~' + D.planEta : ''); }
+      else { e.textContent = 'Not trending down yet'; e.style.fontSize = '17px'; e.style.lineHeight = '22px'; ed.textContent = 'No date until the trend turns'; }
+    }
+    q('.chartNote').textContent = D.eta ? 'Band: where the plan says you should be. Dashed: where this pace lands.' : 'Band: where the plan says you should be. No projection until there\'s a downward rate.';
+    const f = q('.fix'); f.hidden = !D.offPace;
+    if (D.offPace) {
+      const pace = 'Losing ' + Math.abs(D.slope).toFixed(1) + '/wk against ' + T.rate + ' planned, more than ±' + T.tol + ' off for 2 weeks.';
+      if (D.slope >= 0) f.querySelector('.fixS').textContent = 'Not losing against ' + T.rate + ' planned, for 2 weeks. A hint from the scale. Nothing changes until you change the target.';
+      else f.querySelector('.fixS').textContent = pace + ' A hint from the scale. Nothing changes until you change the target.';
+      f.querySelector('.fixT').textContent = D.offPace === 'slow' ? 'Budget probably ~' + D.hint + ' kcal too high' : 'Losing faster than planned · budget could be ~' + D.hint + ' kcal higher';
+    }
+    setMode(mode); ringState(); chart();
+  }
+
+  /* ----- Day view: today or any past day, one layout ----- */
+  const days = mkDays(); let tagSel = TODAY, sel = TODAY, pop = null, popTag = null, mode2 = 0;
+  const C1 = 2 * Math.PI * 108, C2 = 2 * Math.PI * 80, lo = q('.r-lo'), hi = q('.r-hi'), pr = q('.r-p');
+  let entrance = 0;
+  const drawRings = () => {
+    lo.setAttribute('stroke-dasharray', (C1 * Math.min(1, sLo.x) * entrance) + ' 999');
+    hi.setAttribute('stroke-dasharray', (C1 * Math.min(1, sHi.x) * entrance) + ' 999');
+    pr.setAttribute('stroke-dasharray', (C2 * Math.min(1, sP.x) * entrance) + ' 999');
+  };
+  const sLo = new Spring(0, drawRings, 0.0005), sHi = new Spring(0, drawRings, 0.0005), sP = new Spring(0, drawRings, 0.0005);
+  const fill = new Spring(0, (t) => { entrance = t; drawRings(); }, 0.001);
+  function fillRings() { fill.set(0); fill.to(1, { response: 0.9 }); }
+
+  /* ----- food log data, one list per day ----- */
+  let uid = 0;
+  const M = (time, text, lo, hi, p) => ({ id: ++uid, time, text, lo, hi, p });
+  const Pr = (time, product, count) => ({ id: ++uid, time, product, count });
+  const dayEntries = [
+    [Pr('7:30', 'shake', 1), Pr('10:00', 'bar', 2), M('13:15', 'Chicken, rice, vegetables', 450, 650, 35), M('20:10', 'Pasta with tuna', 400, 540, 30)],
+    [Pr('7:45', 'shake', 1), Pr('10:30', 'bar', 1), M('13:00', 'Schnitzel, mashed potatoes', 500, 700, 32), Pr('16:00', 'pudding', 1), M('19:40', 'Omelette, bread, salad', 420, 560, 24)],
+    [Pr('7:40', 'shake', 1), Pr('10:20', 'bar', 2), M('13:30', 'Shawarma in pita, fries', 800, 1100, 38), M('16:30', 'Birthday cake, one slice', 300, 450, 5), M('21:00', 'Pizza, 2 slices', 280, 410, 14)],
+    [Pr('7:35', 'shake', 1), Pr('10:10', 'bar', 2), M('13:20', 'Chicken, rice, salad', 450, 650, 38), M('20:30', 'Yogurt and granola', 340, 500, 14)],
+    [Pr('8:10', 'shake', 1), Pr('11:00', 'bar', 1), M('14:00', 'Hummus plate with pita', 320, 480, 14), M('20:00', 'Friday dinner: chicken soup, challah, kugel', 900, 1300, 45)],
+    [Pr('7:40', 'shake', 1), Pr('10:15', 'bar', 2), M('11:30', 'Coffee and a croissant at the office', null, null, null), M('13:30', 'Schnitzel, rice, salad, a bit of hummus', 360, 600, 16)],
+    []];
+  let entries = dayEntries[TODAY];
+  const isPending = (e) => !e.product && !e.lo;
+  const eKcal = (e) => e.product ? [PRODUCTS[e.product].kcal * e.count, PRODUCTS[e.product].kcal * e.count] : e.lo ? [e.lo, e.hi] : [0, 0];
+  const eP = (e) => e.product ? PRODUCTS[e.product].p * e.count : (e.p || 0);
+  const eName = (e) => e.product ? (e.count > 1 ? e.count + ' × ' : '') + PRODUCTS[e.product].name : e.text;
+  function totalsOf(i) { let a = 0, b = 0, p = 0, pend = 0; dayEntries[i].forEach(e => { if (isPending(e)) { pend++; return; } const k = eKcal(e); a += k[0]; b += k[1]; p += eP(e); }); return { lo: a, hi: b, p, mid: (a + b) / 2, pend }; }
+  const totals = () => totalsOf(sel);
+  const estimateOf = (i) => { if (!T.budget || !dayEntries[i].some(e => !isPending(e))) return null; const m = totalsOf(i).mid; return m <= T.budget - 100 ? 'deficit' : m > T.budget + 100 ? 'surplus' : 'even'; };
+  function syncDays() { days.forEach((d, i) => { if (i > TODAY) return; d.kcal = Math.round(totalsOf(i).mid) || null; if (!d.confirmed) d.status = estimateOf(i); }); }
+  function updateCenter() {
+    const t = totals(), B = T.budget, past = sel !== TODAY, pm = Math.round((t.hi - t.lo) / 2);
+    if (mode2 && T.protein) { q('.cv').textContent = Math.max(0, T.protein - t.p) + ' g'; q('.cl').textContent = t.p >= T.protein ? 'protein target hit' : past ? 'protein short' : 'protein to go'; }
+    else if (!B) { q('.cv').textContent = fmt(Math.round(t.mid)); q('.cl').textContent = 'kcal eaten' + (pm ? ' · ±' + pm : ''); }
+    else { const left = Math.round(B - t.mid); q('.cv').textContent = fmt(Math.abs(left)); q('.cl').textContent = (left < 0 ? 'kcal over' : past ? 'kcal under budget' : 'kcal left') + (pm ? ' · ±' + pm : ''); }
+    q('.cp').hidden = !t.pend; q('.cp').textContent = t.pend + ' meal' + (t.pend > 1 ? 's' : '') + ' to estimate · not counted yet';
+  }
+  function updateTotals() {
+    syncDays();
+    const t = totals(), B = T.budget || 2500, P = T.protein || 150;
+    q('.r-trk').setAttribute('stroke', T.budget ? 'rgba(48,209,88,.18)' : 'rgba(120,120,128,.2)');
+    q('.r-ptrk').style.display = q('.r-p').style.display = T.protein ? '' : 'none';
+    sLo.to(t.lo / B, { response: 0.5 }); sHi.to(t.hi / B, { response: 0.5 }); sP.to(t.p / P, { response: 0.5 });
+    q('.eatV').textContent = '~' + fmt(Math.round(t.mid)); q('.protV').textContent = t.p;
+    q('.eatOf').textContent = T.budget ? ' / ' + fmt(T.budget) : ' kcal';
+    q('.protOf').textContent = T.protein ? ' / ' + T.protein + ' g' : ' g';
+    q('.setupT').hidden = !unset() && !!T.budget;
+    updateCenter();
+  }
+  const swipeZone = q('.swipeZone');
+  q('.ringbtn').addEventListener('click', () => { if (performance.now() - (swipeZone._dragged || 0) < 250) return; if (!T.protein) return; mode2 = 1 - mode2; updateCenter(); });
+
+  const scrim = q('.scrim'), minis = q('.minis');
+  function miniSvg(d, i) {
+    const r = 14, c = 2 * Math.PI * r, f = d.kcal ? Math.min(1, d.kcal / (T.budget || 2500)) : 0, col = d.status ? COL[d.status] : 'rgba(235,235,245,.3)';
+    return '<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" class="' + (pop === i ? 'pop' : '') + '" style="transform:rotate(-90deg)"><circle cx="18" cy="18" r="' + r + '" fill="none" stroke="rgba(120,120,128,.3)" stroke-width="5"/>' +
+      (d.status ? '<circle cx="18" cy="18" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="5" stroke-linecap="' + (d.confirmed ? 'round' : 'butt') + '" stroke-dasharray="' + (d.confirmed ? (c * f) + ' 999' : '3 3.2') + '"/>' : '') + '</svg>';
+  }
+  function renderToday() {
+    const d = days[sel], isToday = sel === TODAY;
+    q('.dk').textContent = WD[d.wd] + ', Dec ' + d.n;
+    q('.dt').textContent = isToday ? 'Today' : WD[d.wd];
+    q('.backToday').hidden = isToday;
+    minis.innerHTML = '';
+    days.forEach((dd, i) => {
+      const b = document.createElement('button'); b.className = 'mini press'; if (i > TODAY) b.disabled = true;
+      if (i === sel) { b.style.background = 'rgba(120,120,128,.32)'; b.setAttribute('aria-current', 'date'); }
+      if (i === tagSel && tagSel !== sel) b.style.boxShadow = 'inset 0 0 0 1.5px rgba(48,209,88,.7)';
+      b.setAttribute('aria-label', WD[dd.wd] + ' Dec ' + dd.n + (i === TODAY ? ', today' : ''));
+      b.innerHTML = '<span style="font-size:12px;font-weight:600;color:' + (i === TODAY ? '#30D158' : 'rgba(235,235,245,.6)') + '">' + WD[dd.wd][0] + '</span>' + miniSvg(dd, i);
+      b.addEventListener('click', () => goDay(i)); minis.appendChild(b);
+    });
+    let bal = 0; days.forEach(x => { if (x.status === 'deficit') bal++; if (x.status === 'surplus') bal--; });
+    q('.bal').textContent = bal > 0 ? '+' + bal : bal;
+    q('.bal').style.color = bal > 0 ? '#30D158' : bal < 0 ? '#FF9F0A' : '#fff';
+    renderTag();
+    q('.logNote').textContent = isToday ? "Dinner usually goes unlogged. That's expected." : 'Missed something? Add it here or tell Claude.';
+  }
+  function renderTag() {
+    const d = days[tagSel], isToday = tagSel === TODAY;
+    q('.tagDay').textContent = (tagSel === TODAY ? 'Today · ' : tagSel === TODAY - 1 ? 'Yesterday · ' : '') + WD[d.wd].slice(0, 3) + ', Dec ' + d.n;
+    q('.tPrev').disabled = tagSel === 0; q('.tNext').disabled = tagSel === TODAY;
+    const st = q('.tagState');
+    st.textContent = d.confirmed ? 'Tagged' : d.status ? 'Estimate' : ''; st.style.color = d.confirmed ? 'rgba(235,235,245,.6)' : '#FF9F0A';
+    const seg = q('.tagSeg'); seg.innerHTML = '';
+    ['deficit', 'even', 'surplus'].forEach(name => {
+      const tagged = d.confirmed && d.status === name, est = !d.confirmed && d.status === name, b = document.createElement('button');
+      b.className = 'tagBtn press'; b.setAttribute('aria-pressed', tagged);
+      if (tagged) { b.style.background = TINT[name]; b.style.boxShadow = 'inset 0 0 0 2px ' + COL[name]; }
+      else if (est) { b.style.outline = '2px dashed ' + COL[name]; b.style.outlineOffset = '-2px'; }
+      b.innerHTML = '<i class="dot' + (popTag === name ? ' pop' : '') + '" style="width:12px;height:12px;background:' + COL[name] + '"></i><b>' + cap(name) + '</b><small>' + (tagged ? 'tagged' : est ? 'estimate' : '') + '</small>';
+      b.addEventListener('click', () => {
+        if (performance.now() - (tagInner._dragged || 0) < 250) return;
+        if (tagged) d.confirmed = false; else { d.status = name; d.confirmed = true; }
+        pop = tagSel; popTag = tagged ? null : name; buzz(); updateTotals(); renderToday(); pop = null; popTag = null;
+      });
+      seg.appendChild(b);
+    });
+    const n = q('.tagNote'), e = estimateOf(tagSel), pend = totalsOf(tagSel).pend;
+    const untagged = days.slice(0, TODAY).filter(x => !x.confirmed && x.status).map(x => WD[x.wd]);
+    const nudge = isToday && untagged.length ? ' ' + (untagged.length === 1 ? untagged[0] + ' isn\'t' : untagged.slice(0, -1).join(', ') + ' and ' + untagged[untagged.length - 1] + ' aren\'t') + ' tagged yet. Slide back to tag.' : '';
+    const pendTxt = pend ? ' ' + pend + ' meal still to estimate, so this may move.' : '';
+    if (d.confirmed) n.textContent = 'Your tag wins over the estimate' + (e && e !== d.status ? ' (the food says ' + e + ')' : '') + '. Tap it again to go back.';
+    else if (!T.budget) n.textContent = 'No budget yet, so no estimate. You can still tag the day.';
+    else if (!d.status) n.textContent = (pend ? 'Only a meal to estimate so far.' : 'Nothing logged yet.') + ' Tag it if you remember how the day went.';
+    else if (isToday) n.textContent = 'From the food so far. Tag it tonight or tomorrow.' + pendTxt;
+    else n.textContent = 'Reads as ' + d.status + ' from ~' + fmt(d.kcal) + ' kcal. Dinner often goes unlogged. What was it really?' + pendTxt;
+    n.textContent += nudge;
+  }
+  // the tag tile slides on its own: earlier days in from the left; the rest of the screen stays put
+  const tagInner = q('.tagInner');
+  const tslide = new Spring(0, (x) => { tagInner.style.transform = x ? 'translate3d(' + x.toFixed(2) + 'px,0,0)' : ''; tagInner.style.opacity = 1 - Math.min(1, Math.abs(x) / 300) * 0.6; });
+  function goTag(i, v) {
+    if (i === tagSel || i > TODAY || i < 0) { tslide.to(0, { response: 0.32, velocity: v || 0 }); return; }
+    const dir = i > tagSel ? 1 : -1; tagSel = i; renderToday();
+    if (REDUCED) { tslide.set(0); return; }
+    tslide.set(dir * 70); tslide.to(0, { damping: 1, response: 0.32, velocity: v || 0 });
+  }
+  q('.tPrev').addEventListener('click', () => goTag(tagSel - 1));
+  q('.tNext').addEventListener('click', () => goTag(tagSel + 1));
+  (function tagSwipe() {
+    let d = null; const tr = new Tracker();
+    tagInner.addEventListener('pointerdown', (e) => { const grabbed = !!tslide.raf; tslide.stop(); d = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x0: tslide.x, active: grabbed, dead: false }; tr.h = []; tr.add(tslide.x, e.timeStamp); if (grabbed) tagInner.setPointerCapture(e.pointerId); });
+    tagInner.addEventListener('pointermove', (e) => {
+      if (!d || d.dead || e.pointerId !== d.id) return;
+      let dx = e.clientX - d.sx; const dy = e.clientY - d.sy;
+      if (!d.active) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; if (Math.abs(dy) > Math.abs(dx)) { d.dead = true; return; } d.active = true; d.sx = e.clientX; dx = 0; tagInner.setPointerCapture(e.pointerId); }
+      let x = d.x0 + dx; const W = tagInner.offsetWidth;
+      if ((x < 0 && tagSel === TODAY) || (x > 0 && tagSel === 0)) x = rubber(x, W);
+      tslide.set(x); tr.add(x, e.timeStamp);
+    });
+    const up = (e) => {
+      if (!d || e.pointerId !== d.id) return; const was = d; d = null; if (!was.active) return;
+      tagInner._dragged = performance.now();
+      const v = tr.velocity(e.timeStamp), p = tslide.x + project(v), W = tagInner.offsetWidth;
+      if (p > W * 0.3 && tagSel > 0) goTag(tagSel - 1, v); else if (p < -W * 0.3 && tagSel < TODAY) goTag(tagSel + 1, v); else tslide.to(0, { response: 0.32, velocity: v });
+    };
+    tagInner.addEventListener('pointerup', up); tagInner.addEventListener('pointercancel', up);
+  })();
+  // spatial consistency: earlier days slide in from the left, later days from the right
+  const dv = q('.dayview');
+  const slide = new Spring(0, (x) => { dv.style.transform = x ? 'translate3d(' + x.toFixed(2) + 'px,0,0)' : ''; dv.style.opacity = 1 - Math.min(1, Math.abs(x) / 300) * 0.6; });
+  function goDay(i, v) {
+    if (i === sel || i > TODAY || i < 0) return;
+    const dir = i > sel ? 1 : -1;
+    sel = i; tagSel = i; entries = dayEntries[i]; mode2 = 0;
+    renderLog(); updateTotals(); renderToday();
+    if (REDUCED) { slide.set(0); dv.style.opacity = 0.4; requestAnimationFrame(() => { dv.style.transition = 'opacity .2s'; dv.style.opacity = 1; setTimeout(() => dv.style.transition = '', 220); }); return; }
+    slide.set(dir * 90); slide.to(0, { damping: 1, response: 0.34, velocity: v || 0 });
+  }
+  q('.backToday').addEventListener('click', () => goDay(TODAY));
+  scrim.addEventListener('click', () => { if (sheetOpen) closeSheet(); });
+  // swipe the ring sideways to move a day; rubber-bands at today and at the start of the week
+  (function daySwipe() {
+    let d = null; const tr = new Tracker();
+    swipeZone.addEventListener('pointerdown', (e) => { const grabbed = !!slide.raf; slide.stop(); d = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x0: slide.x, active: grabbed, dead: false }; tr.h = []; tr.add(slide.x, e.timeStamp); if (grabbed) swipeZone.setPointerCapture(e.pointerId); });
+    swipeZone.addEventListener('pointermove', (e) => {
+      if (!d || d.dead || e.pointerId !== d.id) return;
+      let dx = e.clientX - d.sx; const dy = e.clientY - d.sy;
+      if (!d.active) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; if (Math.abs(dy) > Math.abs(dx)) { d.dead = true; return; } d.active = true; d.sx = e.clientX; dx = 0; swipeZone.setPointerCapture(e.pointerId); }
+      let x = d.x0 + dx; const W = swipeZone.offsetWidth;
+      if ((x < 0 && sel === TODAY) || (x > 0 && sel === 0)) x = rubber(x, W);
+      slide.set(x); tr.add(x, e.timeStamp);
+    });
+    const up = (e) => {
+      if (!d || e.pointerId !== d.id) return; const was = d; d = null; if (!was.active) return;
+      swipeZone._dragged = performance.now();
+      const v = tr.velocity(e.timeStamp), p = slide.x + project(v), W = swipeZone.offsetWidth;
+      if (p > W * 0.3 && sel > 0) goDay(sel - 1, v);
+      else if (p < -W * 0.3 && sel < TODAY) goDay(sel + 1, v);
+      else slide.to(0, { response: 0.32, velocity: v });
+    };
+    swipeZone.addEventListener('pointerup', up); swipeZone.addEventListener('pointercancel', up);
+  })();
+
+  /* ----- food log list: tap to edit, swipe left to delete ----- */
+  const list = q('.entries');
+  let openRow = null;
+  function rowEl(e) {
+    const w = document.createElement('div'); w.className = 'entry'; w.dataset.id = e.id;
+    const k = eKcal(e), pending = isPending(e);
+    const right = pending ? '<span class="qm" aria-hidden="true">?</span>' : '<span class="num">' + (k[0] === k[1] ? fmt(k[0]) : fmt(k[0]) + '–' + fmt(k[1])) + '</span>';
+    const sub = pending ? e.time + ' · <span style="color:var(--o)">to estimate</span> · Claude fills it in next chat' : e.time + ' · ' + eP(e) + ' g protein' + (e.product ? '' : ' · estimated');
+    w.innerHTML = '<button class="del" tabindex="-1" aria-label="Delete ' + esc(eName(e)) + '">Delete</button>' +
+      '<button class="fg" aria-label="Edit ' + esc(eName(e)) + '"><span style="flex:1;min-width:0;display:block;text-align:left"><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(eName(e)) + '</span>' +
+      '<span class="small t2" style="display:block">' + sub + '</span></span>' + right + '</button>';
+    const fg = w.querySelector('.fg'), sx = new Spring(0, (x) => { fg.style.transform = 'translate3d(' + x.toFixed(2) + 'px,0,0)'; });
+    w._sx = sx;
+    const OPEN = -88; let d = null; const tr = new Tracker();
+    fg.addEventListener('pointerdown', (ev) => {
+      if (openRow && openRow !== w) { openRow._sx.to(0, { response: 0.3 }); openRow = null; }
+      const grabbed = !!sx.raf; sx.stop();
+      d = { id: ev.pointerId, sx: ev.clientX, sy: ev.clientY, x0: sx.x, active: grabbed, dead: false };
+      tr.h = []; tr.add(sx.x, ev.timeStamp);
+      if (grabbed) fg.setPointerCapture(ev.pointerId);
+    });
+    fg.addEventListener('pointermove', (ev) => {
+      if (!d || d.dead || ev.pointerId !== d.id) return;
+      let dx = ev.clientX - d.sx; const dy = ev.clientY - d.sy;
+      if (!d.active) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        if (Math.abs(dy) > Math.abs(dx)) { d.dead = true; return; }
+        d.active = true; d.sx = ev.clientX; d.x0 = sx.x; dx = 0; fg.setPointerCapture(ev.pointerId);
+      }
+      let x = d.x0 + dx; if (x > 0) x = rubber(x, w.offsetWidth);
+      sx.set(x); tr.add(x, ev.timeStamp);
+    });
+    const up = (ev) => {
+      if (!d || ev.pointerId !== d.id) return;
+      const was = d; d = null; if (!was.active) return;
+      w._dragged = performance.now();
+      const v = tr.velocity(ev.timeStamp), W = w.offsetWidth;
+      if (sx.x < -W * 0.55) { sx.to(-W, { response: 0.25, velocity: v, onDone: () => removeEntry(e.id) }); return; }
+      const target = sx.x + project(v) < OPEN / 2 ? OPEN : 0;
+      sx.to(target, { damping: Math.abs(v) > 300 ? 0.8 : 1, response: 0.32, velocity: v });
+      openRow = target ? w : null;
+    };
+    fg.addEventListener('pointerup', up); fg.addEventListener('pointercancel', up);
+    fg.addEventListener('click', () => {
+      if (performance.now() - (w._dragged || 0) < 200) return;
+      if (sx.x < -2) { sx.to(0, { response: 0.3 }); openRow = null; return; }
+      present(() => foodSheet(e.id));
+    });
+    w.querySelector('.del').addEventListener('click', () => sx.to(-w.offsetWidth, { response: 0.25, onDone: () => removeEntry(e.id) }));
+    return w;
+  }
+  function renderLog(fresh) {
+    list.innerHTML = ''; openRow = null;
+    entries.forEach(e => {
+      const r = rowEl(e); list.appendChild(r);
+      if (fresh && fresh.indexOf(e.id) >= 0) {
+        const h = r.offsetHeight; r.style.height = '0px';
+        new Spring(0, (y) => { r.style.height = y + 'px'; }, 0.3).to(h, { response: 0.4, onDone: () => { r.style.height = ''; } });
+      }
+    });
+  }
+  function removeEntry(id) {
+    const arr = entries, idx = arr.findIndex(x => x.id === id); if (idx < 0) return;
+    const removed = arr.splice(idx, 1)[0];
+    const r = list.querySelector('[data-id="' + id + '"]');
+    const after = () => { renderLog(); updateTotals(); renderToday(); };
+    if (r) { const h = r.offsetHeight; new Spring(h, (y) => { r.style.height = y + 'px'; }, 0.3).to(0, { response: 0.3, onDone: after }); } else after();
+    showToast('Deleted ' + eName(removed), () => { arr.splice(idx, 0, removed); renderLog([removed.id]); updateTotals(); renderToday(); });
+  }
+
+  /* ----- toast ----- */
+  const toast = q('.toast'); let undoFn = null, toastT;
+  const ts = new Spring(160, (y) => { toast.style.transform = 'translate3d(0,' + y.toFixed(2) + 'px,0)'; });
+  function showToast(text, fn) { q('.toastT').textContent = text; undoFn = fn; q('.undo').hidden = !fn; ts.to(0, { response: 0.35 }); clearTimeout(toastT); toastT = setTimeout(hideToast, fn ? 5000 : 2500); }
+  function hideToast() { ts.to(160, { response: 0.3 }); undoFn = null; }
+  q('.undo').addEventListener('click', () => { const f = undoFn; hideToast(); if (f) f(); });
+
+  /* ----- one sheet, many contents ----- */
+  const sheet = q('.sheet'), sb = q('.sheetBody');
+  app.style.transformOrigin = '50% 0'; app.style.overflow = 'hidden';
+  let H = 560, sheetOpen = false;
+  const sy = new Spring(800, (y) => {
+    const p = Math.max(0, Math.min(1, 1 - y / H));
+    sheet.style.transform = 'translate3d(0,' + y.toFixed(2) + 'px,0)';
+    scrim.style.opacity = p * 0.45;
+    app.style.transform = REDUCED ? 'none' : 'translate3d(0,' + (p * 12).toFixed(2) + 'px,0) scale(' + (1 - p * (wide ? 0.03 : 0.06)).toFixed(4) + ')';
+    app.style.borderRadius = (p * (wide ? 18 : 34)).toFixed(1) + 'px';
+  });
+  function present(build) {
+    build(); sb.scrollTop = 0;
+    H = sheet.offsetHeight + 16; if (!sheetOpen && !sy.raf) sy.set(H);
+    sheetOpen = true; scrim.style.pointerEvents = 'auto';
+    sy.to(0, { damping: 1, response: 0.38 });
+  }
+  function closeSheet() {
+    sheetOpen = false; scrim.style.pointerEvents = 'none';
+    if (sheet.contains(document.activeElement)) document.activeElement.blur();
+    sy.to(H, { damping: 1, response: 0.32 });
+  }
+  (function dragSheet() {
+    let dr = null; const tr = new Tracker();
+    sheet.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('input')) return;
+      const nearTop = e.clientY - sheet.getBoundingClientRect().top < 56;
+      if (!nearTop && sb.scrollHeight > sb.clientHeight + 2) return;   // a long sheet scrolls; drag it by the top
+      const grabbed = !!sy.raf; sy.stop();
+      dr = { id: e.pointerId, sy: e.clientY, y0: sy.x, active: grabbed };
+      tr.h = []; tr.add(sy.x, e.timeStamp);
+      if (grabbed) sheet.setPointerCapture(e.pointerId);
+    });
+    sheet.addEventListener('pointermove', (e) => {
+      if (!dr || e.pointerId !== dr.id) return;
+      let dy = e.clientY - dr.sy;
+      if (!dr.active) { if (Math.abs(dy) < 8) return; dr.active = true; dr.sy = e.clientY; dr.y0 = sy.x; dy = 0; sheet.setPointerCapture(e.pointerId); }
+      let y = dr.y0 + dy; if (y < 0) y = rubber(y, H);
+      sy.set(y); tr.add(y, e.timeStamp);
+    });
+    const up = (e) => {
+      if (!dr || e.pointerId !== dr.id) return;
+      const was = dr; dr = null; if (!was.active) return;
+      const v = tr.velocity(e.timeStamp), close = sy.x + project(v) > H * 0.5, flick = Math.abs(v) > 300;
+      sheetOpen = !close; scrim.style.pointerEvents = close ? 'none' : 'auto';
+      if (close && sheet.contains(document.activeElement)) document.activeElement.blur();
+      sy.to(close ? H : 0, { damping: flick ? 0.8 : 1, response: flick ? 0.3 : 0.35, velocity: v });
+    };
+    sheet.addEventListener('pointerup', up); sheet.addEventListener('pointercancel', up);
+  })();
+
+  /* ----- food sheet: add or edit ----- */
+  const nowTime = () => { const n = new Date(); return n.getHours() + ':' + String(n.getMinutes()).padStart(2, '0'); };
+  const stepper = (k, n) => '<div class="step"><button data-k="' + k + '" data-d="-1" aria-label="One less">−</button><b class="cnt-' + k + '">' + n + '</b><button data-k="' + k + '" data-d="1" aria-label="One more">+</button></div>';
+  const mealFields = (dr) => '<input class="field f-text" placeholder="e.g. schnitzel, rice, salad" aria-label="What did you eat?" value="' + esc(dr.text || '') + '">' +
+    '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px">' +
+    '<input class="field f-lo" inputmode="numeric" placeholder="kcal from" aria-label="kcal from" value="' + (dr.lo || '') + '">' +
+    '<input class="field f-hi" inputmode="numeric" placeholder="to" aria-label="kcal to" value="' + (dr.hi || '') + '">' +
+    '<input class="field f-p" inputmode="numeric" placeholder="protein g" aria-label="protein grams" value="' + (dr.p || '') + '"></div>' +
+    '<div class="small t2" style="margin:8px 4px 0">Not sure of the numbers? Leave them empty. It counts as nothing until Claude estimates it on your next chat.</div>';
+  let editing = null, draft = null;
+  function foodSheet(id) {
+    editing = id ? entries.find(e => e.id === id) : null;
+    const activeKeys = Object.keys(PRODUCTS).filter(k => PRODUCTS[k].active);
+    draft = editing ? (editing.product ? { count: editing.count } : { text: editing.text, lo: editing.lo, hi: editing.hi, p: editing.p }) : { counts: Object.fromEntries(activeKeys.map(k => [k, 0])), text: '', lo: '', hi: '', p: '' };
+    let h = '';
+    if (!editing) {
+      h += '<div class="row" style="margin-top:12px;align-items:center"><h2 class="h2" style="font-size:22px">Add food</h2><span class="small t2">' + (sel === TODAY ? nowTime() : WD[days[sel].wd].slice(0, 3) + ', Dec ' + days[sel].n + ' · added later') + '</span></div>';
+      h += '<div class="sec">Your products <button class="lnk editP">Edit</button></div><div class="group">';
+      activeKeys.forEach(k => { const P = PRODUCTS[k]; h += '<div class="prow"><div style="flex:1"><div>' + esc(P.name) + '</div><div class="small t2">' + P.kcal + ' kcal · ' + P.p + ' g protein</div></div>' + stepper(k, 0) + '</div>'; });
+      h += '</div><div class="sec">Or describe a meal</div>' + mealFields(draft);
+      h += '<button class="primary go" style="margin-top:16px"></button>';
+    } else if (editing.product) {
+      const P = PRODUCTS[editing.product];
+      h += '<div style="margin-top:12px"><h2 class="h2" style="font-size:22px">' + esc(P.name) + '</h2><div class="small t2">' + editing.time + ' · ' + P.kcal + ' kcal · ' + P.p + ' g each</div></div>';
+      h += '<div class="group" style="margin-top:16px"><div class="prow" style="padding:10px 0"><div style="flex:1">How many</div>' + stepper(editing.product, draft.count) + '</div></div>';
+      h += '<button class="primary go" style="margin-top:16px">Save</button><button class="danger rm" style="margin-top:8px">Delete</button>';
+    } else {
+      h += '<div style="margin-top:12px"><h2 class="h2" style="font-size:22px">' + (isPending(editing) ? 'Meal to estimate' : 'Edit meal') + '</h2><div class="small t2">' + editing.time + '</div></div><div style="height:14px"></div>' + mealFields(draft);
+      h += '<button class="primary go" style="margin-top:16px">Save</button><button class="danger rm" style="margin-top:8px">Delete</button>';
+    }
+    sb.innerHTML = h;
+    sb.querySelectorAll('.step button').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.k, dd = +b.dataset.d;
+      if (editing) { draft.count = Math.max(1, draft.count + dd); sb.querySelector('.cnt-' + k).textContent = draft.count; }
+      else { draft.counts[k] = Math.max(0, draft.counts[k] + dd); sb.querySelector('.cnt-' + k).textContent = draft.counts[k]; }
+      label();
+    }));
+    [['.f-text', 'text'], ['.f-lo', 'lo'], ['.f-hi', 'hi'], ['.f-p', 'p']].forEach(([s, key]) => { const i = sb.querySelector(s); if (i) i.addEventListener('input', () => { draft[key] = i.value; label(); }); });
+    sb.querySelector('.go').addEventListener('click', commit);
+    const ep = sb.querySelector('.editP'); if (ep) ep.addEventListener('click', () => wide ? present(planSheet) : openPlan('.prodSec'));
+    const rmb = sb.querySelector('.rm'); if (rmb) rmb.addEventListener('click', () => { const id = editing.id; closeSheet(); setTimeout(() => removeEntry(id), REDUCED ? 0 : 200); });
+    label();
+  }
+  function label() {
+    const go = sb.querySelector('.go');
+    if (editing) { go.disabled = !editing.product && !String(draft.text).trim(); return; }
+    const n = Object.keys(draft.counts).reduce((a, k) => a + draft.counts[k], 0) + (String(draft.text).trim() ? 1 : 0);
+    go.disabled = n === 0; go.textContent = n === 0 ? 'Add' : n === 1 ? 'Add 1 item' : 'Add ' + n + ' items';
+  }
+  const mealFrom = (dr) => { const a = parseInt(dr.lo, 10) || null, b = parseInt(dr.hi, 10) || a; return { text: String(dr.text).trim(), lo: a && b ? Math.min(a, b) : a, hi: a && b ? Math.max(a, b) : b, p: parseInt(dr.p, 10) || (a ? 0 : null) }; };
+  function commit() {
+    const fresh = [];
+    if (!editing) {
+      const time = sel === TODAY ? nowTime() : 'added later';
+      Object.keys(draft.counts).forEach(k => { if (draft.counts[k] > 0) { const e = { id: ++uid, time, product: k, count: draft.counts[k] }; entries.push(e); fresh.push(e.id); } });
+      if (String(draft.text).trim()) { const e = Object.assign({ id: ++uid, time }, mealFrom(draft)); entries.push(e); fresh.push(e.id); }
+    } else if (editing.product) editing.count = draft.count;
+    else Object.assign(editing, mealFrom(draft));
+    buzz(); closeSheet();
+    setTimeout(() => { renderLog(fresh); updateTotals(); renderToday(); }, REDUCED ? 0 : 120);
+  }
+  q('.addBtn').addEventListener('click', () => present(() => foodSheet(null)));
+
+  /* ----- Plan: targets, products, settings, account ----- */
+  const TARGETS = [
+    { k: 'goal', label: 'Goal weight', unit: 'kg', show: v => v + ' kg', min: 40, max: 200 },
+    { k: 'rate', label: 'Rate', unit: 'kg / week', show: v => v + ' kg/wk', min: 0.1, max: 1.5 },
+    { k: 'budget', label: 'Daily budget', unit: 'kcal', show: v => fmt(v) + ' kcal', min: 1000, max: 5000 },
+    { k: 'protein', label: 'Protein', unit: 'g', show: v => v + ' g', min: 30, max: 400 },
+    { k: 'tol', label: 'Pace tolerance', unit: 'kg / week, either way', show: v => '±' + v + ' kg/wk', min: 0.05, max: 1,
+      help: 'How far the weekly rate can drift from the plan, faster or slower, before Progress turns orange and suggests a budget change. It has to stay off for 2 weeks in a row.' }];
+  const SETTINGS = [{ k: 'cutStart', label: 'Cut start date' }, { k: 'tz', label: 'Timezone' }];
+  const notSet = '<span style="color:var(--o)">Not set</span>';
+  function planHtml(inSheet) {
+    let h = '';
+    if (inSheet) h += '<div class="row" style="margin-top:10px;align-items:center"><h2 class="h2" style="font-size:22px">Plan</h2><button class="lnk planDone" style="color:var(--g);font-weight:600;font-size:17px">Done</button></div>';
+    const grp = inSheet ? 'group' : 'tile group';
+    h += '<div class="sec">Targets</div><div class="' + grp + '">';
+    TARGETS.forEach(t => { h += '<button class="prow press" data-t="' + t.k + '"><span style="flex:1">' + t.label + '</span><span class="t2 num">' + (T[t.k] == null ? notSet : t.show(T[t.k])) + '</span><span class="chev">›</span></button>'; });
+    h += '</div><div class="small t2" style="margin:6px 4px 0">A change applies from today. Past days keep the targets they had.</div>';
+    h += '<div class="sec prodSec">Products</div><div class="' + grp + '">';
+    Object.keys(PRODUCTS).forEach(k => { const P = PRODUCTS[k]; h += '<button class="prow press" data-p="' + k + '" style="' + (P.active ? '' : 'opacity:.45') + '"><span style="flex:1">' + esc(P.name) + (P.active ? '' : ' · hidden') + '</span><span class="t2 num small">' + P.kcal + ' kcal · ' + P.p + ' g</span><span class="chev">›</span></button>'; });
+    h += '<button class="prow press" data-p=""><span style="color:var(--g)">Add product</span></button></div>';
+    h += '<div class="sec">Plan settings</div><div class="' + grp + '">';
+    SETTINGS.forEach(s => { h += '<button class="prow press" data-s="' + s.k + '"><span style="flex:1">' + s.label + '</span><span class="t2">' + (T[s.k] == null ? notSet : esc(T[s.k])) + '</span><span class="chev">›</span></button>'; });
+    h += '</div><div class="' + grp + '" style="margin-top:20px"><button class="prow press acct"><span style="flex:1">Account</span><span class="chev">›</span></button><button class="prow press out"><span style="color:#FF453A">Sign out</span></button></div><div style="height:12px"></div>';
+    return h;
+  }
+  function bindPlan(root, inSheet) {
+    const back = inSheet ? () => present(planSheet) : closeSheet;
+    root.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => present(() => targetSheet(TARGETS.find(t => t.k === b.dataset.t), back))));
+    root.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => present(() => productSheet(b.dataset.p, back))));
+    root.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => present(() => settingSheet(SETTINGS.find(s => s.k === b.dataset.s), back))));
+    root.querySelector('.acct').addEventListener('click', () => showToast('Opens the Account screen (as in v1)'));
+    root.querySelector('.out').addEventListener('click', () => showToast('Signs you out'));
+    const done = root.querySelector('.planDone'); if (done) done.addEventListener('click', closeSheet);
+  }
+  function planSheet() { sb.innerHTML = planHtml(true); bindPlan(sb, true); }
+  function renderPlan() { const b = q('.planBody'); b.innerHTML = planHtml(false); bindPlan(b, false); }
+  const sheetHead = (title, sub) => '<div style="margin-top:12px"><h2 class="h2" style="font-size:22px">' + title + '</h2>' + (sub ? '<div class="small t2">' + sub + '</div>' : '') + '</div>';
+  function targetSheet(t, back) {
+    sb.innerHTML = sheetHead(t.label, 'Applies from today, Sat Dec 12') +
+      '<label class="flabel">' + t.unit + '</label><input class="field fv" inputmode="decimal" value="' + (T[t.k] == null ? '' : T[t.k]) + '">' +
+      (t.help ? '<div class="small t2" style="margin:8px 4px 0">' + t.help + '</div>' : '') +
+      '<div class="small fe" style="color:#FF453A;margin:6px 4px 0;min-height:18px"></div><button class="primary go" style="margin-top:8px">Save</button>';
+    sb.querySelector('.go').addEventListener('click', () => {
+      const v = parseFloat(sb.querySelector('.fv').value);
+      if (!(v >= t.min && v <= t.max)) { sb.querySelector('.fe').textContent = 'Use a number from ' + t.min + ' to ' + t.max + '.'; return; }
+      T[t.k] = v; buzz(); rerenderAll(); back();
+    });
+  }
+  function settingSheet(s, back) {
+    sb.innerHTML = sheetHead(s.label, s.k === 'cutStart' ? 'The goal ring fills from your 7-day average on this day.' : 'Every “day” in the app is a day in this timezone.') +
+      '<input class="field fv" style="margin-top:14px" value="' + esc(T[s.k] == null ? (s.k === 'cutStart' ? 'Nov 15, 2026' : 'Asia/Jerusalem') : T[s.k]) + '"><button class="primary go" style="margin-top:14px">Save</button>';
+    sb.querySelector('.go').addEventListener('click', () => { const v = sb.querySelector('.fv').value.trim(); if (!v) return; T[s.k] = v; buzz(); rerenderAll(); back(); });
+  }
+  function productSheet(k, back) {
+    const P = k ? PRODUCTS[k] : { name: '', aliases: '', kcal: '', p: '', active: true };
+    sb.innerHTML = sheetHead(k ? 'Edit product' : 'New product', 'Exact nutrition, per serving') +
+      '<label class="flabel">Name</label><input class="field fn" value="' + esc(P.name) + '">' +
+      '<label class="flabel">Other names Claude should match (comma-separated)</label><input class="field fa" value="' + esc(P.aliases) + '">' +
+      '<div class="grid2" style="gap:8px"><div><label class="flabel">kcal</label><input class="field fk" inputmode="numeric" value="' + P.kcal + '"></div><div><label class="flabel">protein g</label><input class="field fp" inputmode="numeric" value="' + P.p + '"></div></div>' +
+      '<div class="small fe" style="color:#FF453A;margin:6px 4px 0;min-height:18px"></div>' +
+      '<button class="primary go" style="margin-top:8px">Save</button>' + (k ? '<button class="danger hide" style="margin-top:8px">' + (P.active ? 'Hide product' : 'Show product') + '</button><div class="small t2" style="margin:8px 4px 0;text-align:center">Hidden products stay on past days.</div>' : '');
+    sb.querySelector('.go').addEventListener('click', () => {
+      const name = sb.querySelector('.fn').value.trim(), kc = parseInt(sb.querySelector('.fk').value, 10), pp = parseInt(sb.querySelector('.fp').value, 10);
+      if (!name || !(kc >= 0) || !(pp >= 0)) { sb.querySelector('.fe').textContent = 'Name, kcal and protein are required.'; return; }
+      const obj = { name, aliases: sb.querySelector('.fa').value.trim(), kcal: kc, p: pp, active: P.active };
+      PRODUCTS[k || ('new' + (++pid))] = obj; buzz(); rerenderAll(); back();
+    });
+    const hb = sb.querySelector('.hide'); if (hb) hb.addEventListener('click', () => { PRODUCTS[k].active = !PRODUCTS[k].active; rerenderAll(); back(); });
+  }
+
+  function refresh() { renderProgress(); renderLog(); updateTotals(); renderToday(); renderPlan(); }
+  renderLog(); updateTotals(); renderToday(); renderPlan(); tab(startTab); renderProgress();
+  return { refresh };
+}
+
+phones.push(Phone(document.getElementById('P1'), 'today'), Phone(document.getElementById('P2'), 'progress'), Phone(document.getElementById('P3'), 'plan'), Phone(document.getElementById('L1'), 'today', true));
+const scnSel = document.getElementById('scn');
+function applyScn(v) {
+  scn = v;
+  T = Object.assign({}, DEFAULT_T);
+  if (scn === 'first') ['goal', 'rate', 'budget', 'protein', 'cutStart'].forEach(k => T[k] = null);
+  if (scn === 'few') T.cutStart = 'Dec 8, 2026';
+  rerenderAll();
+}
+scnSel.addEventListener('change', (e) => applyScn(e.target.value));
+const urlScn = new URLSearchParams(location.search).get('scn');
+if (urlScn && SCN[urlScn]) { scnSel.value = urlScn; applyScn(urlScn); }
+})();
+</script>
+</body>
+</html>

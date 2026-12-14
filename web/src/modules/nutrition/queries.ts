@@ -1,7 +1,8 @@
 // Read hooks over the nutrition views. RLS scopes every row to the signed-in user,
 // so no user filter is sent. Views are the contract (plan Tasks 1–3 "Interfaces").
+import { useEffect, useRef } from 'react'
 import { core, nutrition } from '../../lib/supabase'
-import { check, useQuery, userId } from '../../lib/query'
+import { check, fetchLocalToday, useQuery, userId } from '../../lib/query'
 import { addDays } from '../../lib/format'
 
 // ---- row types (numeric columns may arrive as number or string; format.num() handles both) ----
@@ -20,6 +21,7 @@ export type TodayRow = {
   space_left_high: Num
   protein_g: Num
   protein_target: Num
+  pending_count: Num
 }
 
 export type DailySummaryRow = {
@@ -33,6 +35,7 @@ export type DailySummaryRow = {
   tag_status: Status | null
   status: Status | null
   confirmed: boolean | null
+  pending_count: Num
 }
 
 export type WeekBalanceRow = {
@@ -56,6 +59,35 @@ export type ProgressRow = {
   start_date: string | null
   start_weight: Num
   budget_hint_kcal: Num
+  pace_tolerance: Num
+  off_pace: 'slow' | 'fast' | null
+}
+
+export type FoodKind = 'product' | 'estimate' | 'pending'
+
+/** A food_entries row. Pending entries have all three numbers null. */
+export type FoodEntry = {
+  id: number
+  eaten_on: string
+  logged_at: string
+  description: string
+  product_id: number | null
+  kind: FoodKind
+  servings: Num
+  kcal_low: Num
+  kcal_high: Num
+  protein_g: Num
+}
+
+export const FOOD_COLUMNS = 'id, eaten_on, logged_at, description, product_id, kind, servings, kcal_low, kcal_high, protein_g'
+
+export type ProductRow = {
+  id: number
+  name: string
+  aliases: string[] | null
+  kcal_per_serving: Num
+  protein_g_per_serving: Num
+  active: boolean
 }
 
 export type WeightDailyRow = { day: string; weight_kg: Num; avg_7d: Num }
@@ -128,4 +160,40 @@ export function useWarnings() {
     const rows = check(await nutrition().from('warnings').select('*').order('priority')) as WarningRow[] | null
     return rows ?? []
   })
+}
+
+/** All products (active and not), by name. The + sheet shows the active ones. */
+export function useProducts() {
+  return useQuery(async () => {
+    const rows = check(
+      await nutrition().from('products').select('id, name, aliases, kcal_per_serving, protein_g_per_serving, active').order('name'),
+    ) as ProductRow[] | null
+    return rows ?? []
+  })
+}
+
+/** The earliest day with a daily_summary row (the day swipe's lower bound), or null when there is none. */
+export function useFirstDay() {
+  return useQuery(async () => {
+    const r = check(await nutrition().from('daily_summary').select('day').order('day').limit(1).maybeSingle()) as { day: string } | null
+    return r?.day ?? null
+  })
+}
+
+/** core.local_today, as a hook. */
+export function useLocalToday() {
+  const q = useQuery(() => fetchLocalToday())
+  // A laptop left open past midnight: re-check on focus and once a minute.
+  const reload = useRef(q.reload)
+  reload.current = q.reload
+  useEffect(() => {
+    const again = () => reload.current()
+    window.addEventListener('focus', again)
+    const t = setInterval(again, 60_000)
+    return () => {
+      window.removeEventListener('focus', again)
+      clearInterval(t)
+    }
+  }, [])
+  return q
 }
