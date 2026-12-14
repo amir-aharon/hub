@@ -44,7 +44,8 @@ begin
     (u, 'goal_weight_kg', 76, today - 40),
     (u, 'target_rate_kg_per_week', 0.6, today - 40),
     (u, 'kcal_budget_daily', 2000, today - 40),
-    (u, 'protein_g_daily', 150, today - 40);
+    (u, 'protein_g_daily', 150, today - 40),
+    (u, 'pace_tolerance_kg_per_week', 0.25, today - 40);
 
   insert into nutrition.products (user_id, name, aliases, kcal_per_serving, protein_g_per_serving) values
     (u, 'shake', '{breakfast shake}', 160, 30),
@@ -89,4 +90,8 @@ begin
       values (u, d, (array['deficit','deficit','deficit','even','surplus'])[1 + floor(random() * 5)::int]);
     end if;
   end loop;
+
+  -- one meal still to estimate, today
+  insert into nutrition.food_entries (user_id, eaten_on, logged_at, description, servings, kind)
+  values (u, today, now(), 'late lunch at a cafe, not estimated yet', 1, 'pending');
 end $$;
