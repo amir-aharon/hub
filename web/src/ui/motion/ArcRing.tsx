@@ -20,6 +20,7 @@ export function ArcRing({
   dashed = false,
   size,
   className,
+  transition = RING_SPRING,
 }: {
   radius: number
   stroke: number
@@ -29,6 +30,8 @@ export function ArcRing({
   dashed?: boolean
   size?: number
   className?: string
+  /** The spring the fill follows (default: the ring spring). A scrub passes a faster one. */
+  transition?: { type: 'spring'; bounce: number; visualDuration: number }
 }) {
   const reduced = useReducedMotion()
   const maskId = 'arc' + useId().replace(/[^a-zA-Z0-9_-]/g, '')
@@ -39,8 +42,8 @@ export function ArcRing({
 
   const f = useMotionValue(0)
   useEffect(() => {
-    springTo(f, target, { reduced, transition: RING_SPRING })
-  }, [f, target, reduced])
+    springTo(f, target, { reduced, transition })
+  }, [f, target, reduced, transition])
 
   const dash = useTransform(f, (v) => `${(C * Math.max(0, v)).toFixed(2)} ${C.toFixed(2)}`)
   // A round cap at zero length would still draw a dot.
