@@ -23,6 +23,7 @@ export function SwipeRow({
   children,
   label = 'Delete',
   neutral = false,
+  collapse = true,
 }: {
   onDelete: () => void
   onTap: () => void
@@ -31,6 +32,8 @@ export function SwipeRow({
   label?: string
   /** Grey instead of red, for actions that aren't destructive (Hide). */
   neutral?: boolean
+  /** false: the action springs the row back closed instead of sliding it out and collapsing it (the row stays in the list). */
+  collapse?: boolean
 }) {
   const reduced = useReducedMotion()
   const x = useMotionValue(0)
@@ -59,6 +62,12 @@ export function SwipeRow({
   const remove = (velocity = 0) => {
     const el = wrap.current
     if (!el || deleting.current) return
+    if (!collapse) {
+      setOpen(false)
+      springTo(x, 0, { reduced, velocity })
+      onDelete()
+      return
+    }
     deleting.current = true
     setOpen(false)
     springTo(x, -el.offsetWidth, {

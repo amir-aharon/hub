@@ -45,13 +45,24 @@ const prow = 'press flex min-h-11 w-full items-center gap-2.5 border-t border-[r
 const NotSet = () => <span className="text-[#FF9F0A]">Not set</span>
 const Chev = () => <span aria-hidden className="text-[17px] text-[rgba(235,235,245,.3)]">›</span>
 
-function Row({ label, value, onClick, dim }: { label: ReactNode; value?: ReactNode; onClick: () => void; dim?: boolean }) {
-  return (
-    <button type="button" className={prow} style={dim ? { opacity: 0.45 } : undefined} onClick={onClick}>
+/** A tappable row; without onClick it is presentational (SwipeRow supplies the tap). */
+function Row({ label, value, onClick, dim }: { label: ReactNode; value?: ReactNode; onClick?: () => void; dim?: boolean }) {
+  const body = (
+    <>
       <span className="flex-1">{label}</span>
       {value !== undefined && <span className={`${t2} tabular-nums`}>{value}</span>}
       <Chev />
+    </>
+  )
+  const style = dim ? { opacity: 0.45 } : undefined
+  return onClick ? (
+    <button type="button" className={prow} style={style} onClick={onClick}>
+      {body}
     </button>
+  ) : (
+    <div className={prow.replace('press ', '')} style={style}>
+      {body}
+    </div>
   )
 }
 
@@ -93,16 +104,17 @@ export function PlanList({ inSheet = false, onDone }: { inSheet?: boolean; onDon
   }
 
   const toggle = async (p: ProductRow) => {
-    const flip = async (active: boolean) => {
+    const flip = async (active: boolean): Promise<boolean> => {
       try {
         await setProductActive(p.id, active)
+        products.reload()
+        return true
       } catch {
         toast.show('Couldn’t save. Check your connection and try again.')
+        return false
       }
-      products.reload()
     }
-    await flip(!p.active)
-    toast.show(p.active ? `${p.name} hidden` : `${p.name} shown`, () => void flip(p.active))
+    if (await flip(!p.active)) toast.show(p.active ? `${p.name} hidden` : `${p.name} shown`, () => void flip(p.active))
   }
 
   const signOut = async () => {
@@ -160,14 +172,13 @@ export function PlanList({ inSheet = false, onDone }: { inSheet?: boolean; onDon
       {products.error && <LoadError text="Couldn’t load products" onRetry={products.reload} />}
       <div className="overflow-hidden rounded-2xl bg-[#1C1C1E]">
         {(products.data ?? []).map((p, i) => (
-          <SwipeRow key={`${p.id}-${p.active}`} label={p.active ? 'Hide' : 'Show'} neutral onTap={() => setEd({ kind: 'product', product: p })} onDelete={() => toggle(p)}>
+          <SwipeRow key={p.id} collapse={false} label={p.active ? 'Hide' : 'Show'} neutral onTap={() => setEd({ kind: 'product', product: p })} onDelete={() => toggle(p)}>
             {i > 0 && <div className="mx-3.5 border-t border-[rgba(84,84,88,.6)]" />}
             <div className="px-3.5">
               <Row
                 dim={!p.active}
                 label={`${p.name}${p.active ? '' : ' · hidden'}`}
                 value={`${fmt(num(p.kcal_per_serving) ?? 0)} kcal · ${fmt(num(p.protein_g_per_serving) ?? 0)} g`}
-                onClick={() => setEd({ kind: 'product', product: p })}
               />
             </div>
           </SwipeRow>
