@@ -328,6 +328,11 @@ No new secrets either: the connector already has `CONNECTOR_SECRET` and `OWNER_I
 
 ### Small known issues (deferred)
 
+- Chat accepts a future date for a session.
+- Chat refuses `step: "step 3"` (it wants `3` or words from the title) and minutes sent as text.
+- If building the reply line fails, chat reports an error although the session was saved; check before logging again.
+- Skill names are unique only case-sensitively, so two skills can differ by capitals and then be ambiguous in chat.
+- `add_skill` saves in two writes; if undoing a failed one also fails, a skill without steps is left behind.
 - The database accepts a future-dated session; only the date picker prevents it.
 - A late review still shows the past weekend's dates.
 - Picking first skills in the last 7 days of a month makes the review due at once.
