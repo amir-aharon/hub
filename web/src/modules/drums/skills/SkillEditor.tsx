@@ -27,9 +27,14 @@ export function SkillEditor({
   onClose: () => void
   onSaved: () => void
 }) {
+  // A fresh form each time it opens; the old one stays while the sheet slides away.
+  const opens = useRef(0)
+  const wasOpen = useRef(false)
+  if (open && !wasOpen.current) opens.current++
+  wasOpen.current = open
   return (
     <Sheet open={open} onClose={onClose}>
-      {open && <Editor key={skillId ?? 'new'} skillId={skillId} onClose={onClose} onSaved={onSaved} />}
+      {opens.current > 0 && <Editor key={`${opens.current}-${skillId ?? 'new'}`} skillId={skillId} onClose={onClose} onSaved={onSaved} />}
     </Sheet>
   )
 }
