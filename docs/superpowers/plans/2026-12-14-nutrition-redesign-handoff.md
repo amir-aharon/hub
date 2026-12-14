@@ -27,7 +27,7 @@ Amir was also asked whether the plan "captures what he wants". No objections so 
 
 ## How to resume
 
-1. `git checkout nutrition-redesign`. Run `git log --oneline main..` and expect the 3 commits above. If `main` has moved, rebase again: the branch only touches docs so far.
+1. `git checkout nutrition-redesign`. Run `git log --oneline main..` and expect the 3 commits above plus this handoff (4 in all). If `main` has moved, rebase again: the branch only touches docs so far.
 2. Ask Amir the open question (one line, with the recommendation), then invoke the matching skill on the plan.
 3. Before Task 1, check the local stack: `npm run db:start`, `npx supabase db reset`, `npm run web:dev`.
 
