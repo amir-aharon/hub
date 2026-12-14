@@ -54,6 +54,7 @@ export function FoodLog({
   tz,
   note,
   error,
+  disabled,
   onAdd,
   onEdit,
   onSwipeDelete,
@@ -63,6 +64,8 @@ export function FoodLog({
   tz: string | null
   note: string
   error: string | null
+  /** The rows aren't this day's loaded data (loading or failed): no taps, no swipes, no +. */
+  disabled: boolean
   onAdd: () => void
   onEdit: (e: FoodEntry) => void
   /** The SwipeRow has already slid out and collapsed. */
@@ -78,7 +81,8 @@ export function FoodLog({
           type="button"
           aria-label="Add food"
           onClick={onAdd}
-          className="press -my-2.5 -mr-2 flex h-11 w-11 items-center justify-center"
+          disabled={disabled}
+          className="press disabled:opacity-40 -my-2.5 -mr-2 flex h-11 w-11 items-center justify-center"
         >
           <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[rgba(48,209,88,.18)]">
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
@@ -88,7 +92,7 @@ export function FoodLog({
         </button>
       </div>
       {error && <p className="mt-2 text-[13px] leading-[18px] text-[#FF453A]">{error}</p>}
-      <div className="mt-1.5">
+      <div className={`mt-1.5 ${disabled ? 'pointer-events-none' : ''}`} aria-disabled={disabled || undefined}>
         {rows.map(({ entry: e, key, fresh, leaving }, i) => (
           <motion.div
             key={key}

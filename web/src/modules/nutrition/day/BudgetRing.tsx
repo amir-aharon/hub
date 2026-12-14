@@ -2,7 +2,7 @@
 // the high ends), inner = protein against the target. Tap switches the centre reading.
 import { ArcRing } from '../../../ui/motion'
 import type { DayTotals } from '../useDay'
-import { CYAN, GREEN, ORANGE, fmt } from './util'
+import { CYAN, GREEN, fmt } from './util'
 
 export type RingMode = 'kcal' | 'protein'
 
@@ -70,11 +70,11 @@ export function BudgetRing({
   const lo = totals ? totals.lo / B : 0
   const hi = totals ? totals.hi / B : 0
   const p = totals && proteinTarget ? totals.protein / proteinTarget : 0
-  const over = budget !== null && totals !== null && totals.mid > budget
-  // Over budget reads orange (surplus colour); shape stays the same.
-  const kc = over ? ORANGE : GREEN
-  const kcPale = over ? 'rgba(255,159,10,.45)' : 'rgba(48,209,88,.45)'
-  const track = budget === null ? 'rgba(120,120,128,.2)' : over ? 'rgba(255,159,10,.18)' : 'rgba(48,209,88,.18)'
+  // Over budget stays green, as in the demo: "kcal over" says it, and orange is kept for
+  // things with a fix (design rule).
+  const kc = GREEN
+  const kcPale = 'rgba(48,209,88,.45)'
+  const track = budget === null ? 'rgba(120,120,128,.2)' : 'rgba(48,209,88,.18)'
   const { value, label } = ringReading(totals, budget, proteinTarget, past, mode)
   const ring = 'absolute inset-0'
 

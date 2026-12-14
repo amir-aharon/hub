@@ -22,6 +22,8 @@ import { CYAN, GREEN, ORANGE, ZERO, addChange, changeOf, entryNums, fmt, longDat
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 const t2 = 'text-[rgba(235,235,245,.6)]'
+/** How long the previous day's numbers may stand in while the next one loads. */
+const GRACE_MS = 150
 
 /** `date` omitted = today (core.local_today, never the browser clock). */
 export function DayView({ date }: { date?: string }) {
@@ -50,13 +52,27 @@ function Day({ today, date }: { today: string; date: string }) {
   const products = useProducts()
   const tz = useTimezone()
 
-  // Keep showing the previous day's numbers for the moment the next one loads, so the ring
-  // springs from them instead of dropping to zero. Writes wait for `day.ready`.
+  // For a short grace while the next day loads, keep the previous day's numbers so the ring
+  // springs from them instead of dropping to zero. After it, or at once on a load error, show a
+  // neutral state for the new date. Rows and + only act on data loaded for `date`.
   const shownRef = useRef<Shown | null>(null)
   if (day.ready) {
     shownRef.current = { date, totals: day.totals, budget: day.budget, proteinTarget: day.proteinTarget, entries: day.entries }
   }
-  const shown = shownRef.current
+  const [expired, setExpired] = useState<string | null>(null)
+  useEffect(() => {
+    if (day.ready) {
+      setExpired(null)
+      return
+    }
+    const t = setTimeout(() => setExpired(date), GRACE_MS)
+    return () => clearTimeout(t)
+  }, [date, day.ready])
+  const loadFailed = !day.ready && day.error !== null
+  const stale = !day.ready && !loadFailed && expired !== date && shownRef.current !== null
+  const shown = day.ready || stale ? shownRef.current : null
+  /** Only rows loaded for the day on screen can be edited or deleted. */
+  const actionable = (e: FoodEntry) => day.ready && e.eaten_on === date
 
   // The ring reading resets to kcal on every day change.
   const [ring, setRing] = useState<{ date: string; mode: RingMode }>({ date, mode: 'kcal' })
@@ -118,8 +134,11 @@ function Day({ today, date }: { today: string; date: string }) {
     return ok
   }
 
-  const [sheet, setSheet] = useState<{ open: boolean; mode: SheetMode; n: number }>({ open: false, mode: { kind: 'add' }, n: 0 })
-  const openSheet = (m: SheetMode) => day.ready && setSheet((s) => ({ open: true, mode: m, n: s.n + 1 }))
+  const [sheet, setSheet] = useState<{ open: boolean; mode: SheetMode; n: number; date: string }>({ open: false, mode: { kind: 'add' }, n: 0, date })
+  const openSheet = (m: SheetMode) => {
+    if (!day.ready || (m.kind === 'edit' && !actionable(m.entry))) return
+    setSheet((s) => ({ open: true, mode: m, n: s.n + 1, date }))
+  }
   const closeSheet = () => setSheet((s) => ({ ...s, open: false }))
 
   const add = (items: AddItems) => {
@@ -131,7 +150,7 @@ function Day({ today, date }: { today: string; date: string }) {
     }
     const meal = items.meal
     if (meal) delta = addChange(delta, 'lo' in meal ? { kcalLo: meal.lo, kcalHi: meal.hi, protein: meal.protein, pending: 0 } : { ...ZERO, pending: 1 })
-    const d = date
+    const d = sheet.date
     void write(d, delta, async () => {
       for (const { product, count } of items.products) await addProduct(d, product.id, count)
       if (meal) await addMeal(d, meal)
@@ -170,9 +189,9 @@ function Day({ today, date }: { today: string; date: string }) {
     )
   }
 
-  /** The row is already out of sight (swiped away or collapsed). */
-  const remove = async (e: FoodEntry) => {
-    setGone((s) => new Set(s).add(e.id))
+  /** Deletes with Undo. `hideNow`: the row is already out of sight (swiped away). */
+  const remove = async (e: FoodEntry, hideNow = true) => {
+    if (hideNow) setGone((s) => new Set(s).add(e.id))
     const holder: { e: FoodEntry | null } = { e: null }
     const ok = await write(e.eaten_on, changeOf(entryNums(e), -1), async () => {
       holder.e = await deleteEntry(e.id)
@@ -185,6 +204,11 @@ function Day({ today, date }: { today: string; date: string }) {
         n.delete(e.id)
         return n
       })
+      setLeaving((s) => {
+        const n = new Set(s)
+        n.delete(e.id)
+        return n
+      })
       setGen((g) => ({ ...g, [e.id]: (g[e.id] ?? 0) + 1 }))
       return
     }
@@ -193,18 +217,31 @@ function Day({ today, date }: { today: string; date: string }) {
     })
   }
 
+  // Delete from the sheet: the write runs at once; the row collapses once the sheet is down.
+  const leaveTimers = useRef(new Set<ReturnType<typeof setTimeout>>())
+  useEffect(() => {
+    const timers = leaveTimers.current
+    return () => timers.forEach(clearTimeout)
+  }, [])
   const deleteFromSheet = (e: FoodEntry) => {
     closeSheet()
-    setTimeout(() => setLeaving((s) => new Set(s).add(e.id)), reduced ? 0 : 200)
+    if (!actionable(e)) return
+    const t = setTimeout(() => {
+      leaveTimers.current.delete(t)
+      setLeaving((s) => new Set(s).add(e.id))
+    }, reduced ? 0 : 200)
+    leaveTimers.current.add(t)
+    void remove(e, false)
   }
 
+  /** A sheet-deleted row finished collapsing: drop it from the list. */
   const onLeft = (e: FoodEntry) => {
+    setGone((s) => new Set(s).add(e.id))
     setLeaving((s) => {
       const n = new Set(s)
       n.delete(e.id)
       return n
     })
-    void remove(e)
   }
 
   // ---- render ----
@@ -297,9 +334,14 @@ function Day({ today, date }: { today: string; date: string }) {
             tz={tz}
             note={past ? 'Missed something? Add it here or tell Claude.' : "Dinner usually goes unlogged. That's expected."}
             error={day.error}
+            disabled={!day.ready}
             onAdd={() => openSheet({ kind: 'add' })}
             onEdit={(e) => openSheet({ kind: 'edit', entry: e })}
-            onSwipeDelete={(e) => void remove(e)}
+            onSwipeDelete={(e) => {
+              if (actionable(e)) void remove(e)
+              // Not this day's row: bring the collapsed row back under a new key.
+              else setGen((g) => ({ ...g, [e.id]: (g[e.id] ?? 0) + 1 }))
+            }}
             onLeft={onLeft}
           />
         </div>
