@@ -101,20 +101,6 @@ export function useActiveSkills() {
   return useQuery(async () => (check(await drums().from('active_skills').select('*')) ?? []) as ActiveSkill[])
 }
 
-/** The last `days` days (oldest first), all categories. */
-export function useCategoryDays(days: number) {
-  return useQuery(async () => {
-    const rows = check(await drums().from('category_days').select('day,category,hit').order('day', { ascending: false }).limit(days * 3))
-    return ((rows ?? []) as CategoryDay[]).reverse()
-  }, [days])
-}
-
-/** The last 365 days (oldest first), one row per day: played in any category. */
-export function usePracticeDays() {
-  return useQuery(async () =>
-    (check(await drums().from('practice_days').select('day,hit').order('day')) ?? []) as { day: string; hit: boolean }[])
-}
-
 export function usePool() {
   return useQuery(async () => (check(await drums().from('pool').select('*').order('name')) ?? []) as PoolSkill[])
 }

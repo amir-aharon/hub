@@ -3,7 +3,7 @@ import Today from './today/Today'
 import Skills from './skills/Skills'
 import Songs from './songs/Songs'
 import Year from './year/Year'
-import Review from './Review'
+import Review from './review/Review'
 
 export default function DrumsRoutes() {
   return (

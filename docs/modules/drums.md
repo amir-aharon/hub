@@ -1,6 +1,6 @@
 # Drums (v1: the practice system)
 
-Status: v1 live since 2026-12-12.
+Status: v1 live since 2026-12-12. **Redesign** (Apple-style screens, no minutes) built on branch `drums-redesign` on 2026-12-15, not deployed yet: see [the redesign spec](../superpowers/specs/2026-12-14-drums-redesign-design.md).
 
 This module replaces the earlier song → gaps → sessions proposal in [modules.md](../modules.md#drums). The system is my own idea, checked against research in [research/2026-12-11-drums-practice-system.md](../research/2026-12-11-drums-practice-system.md).
 
@@ -117,8 +117,8 @@ passed on: kept but hidden from the backlog; can be restored
 
 ### Sessions
 
-- A **session** is one skill worked on in one sitting: **date, skill, step, duration in minutes, optional note.** Two skills in one sitting are two sessions. There's no "sitting" layer. **(decided)**
-- **Duration is required. (decided)** **Step is required for in-progress skills and optional when exploring. (call)**
+- A **session** is one skill worked on in one sitting: **date, skill, step, optional note.** Two skills in one sitting are two sessions. There's no "sitting" layer. **(decided)**
+- **No duration: drums does not track time (decided 2026-12-14, the redesign).** **Step is required for in-progress skills and optional when exploring. (call)**
 - **There is no stored "current step". (decided)** A skill's progress is read from its last 3 sessions. Going back to an earlier step on a weak day is a normal entry.
 - The date defaults to today, with "yesterday" and a date picker. **(call)**
 - Sessions can be edited and deleted (corrective, occasional). **(call)**
@@ -178,7 +178,7 @@ Record what happened, never derived numbers. Every table has `user_id default au
 
 - `drums.skills`: name, category (`technique` | `coordination` | `time_feel`), state (`backlog` | `in_progress` | `done` | `passed_on`), done_on (date, nullable), created_at.
 - `drums.skill_steps`: skill_id, position, title. **(call)** Sessions reference a step by its id, not by its number, so renumbering, inserting and reordering never rewrite history. A step that has sessions can be renamed or moved but not deleted (the UI says why).
-- `drums.sessions`: played_on (date), skill_id, step_id (nullable), minutes (int > 0), note (text, nullable), created_at.
+- `drums.sessions`: played_on (date), skill_id, step_id (nullable), note (text, nullable), created_at.
 - `drums.cycles`: label_month (date, first of month), started_on, reviewed_on (nullable). At most one open cycle (`reviewed_on is null`).
 - `drums.cycle_skills`: cycle_id, skill_id, outcome (`done` | `extended` | `backlog`, nullable until the review). A skill marked done mid-month gets outcome `done` at that moment.
 - `drums.songs`: title, artist.
@@ -251,15 +251,15 @@ Two uses **(decided)**:
 | Tool | For |
 |---|---|
 | `get_drums` | Active skills (ids, category, steps with ids and positions, last 3 sessions), exploring categories, the backlog/done skills of exploring categories, today's local date, review due date. Claude reads it to resolve names. |
-| `log_session(skill, step?, minutes, date?, note?)` | "triplets step 3, 20 min, solid by the end". |
+| `log_session(skill, step?, date?, note?)` | "triplets step 3, solid by the end". |
 | `update_session(id, …)` / `delete_session(id)` | Corrections. |
 | `add_skill(name, category, steps[])` | A planned skill goes to the backlog. |
 | `update_skill(skill, name?, category?, steps?)` | Edit name, category or steps, under the site's rules. |
 
 - **Not in chat (call):** marking done, the monthly review, songs, passing on. These stay deliberate, in the site.
 - **Rules:** enforced by the database exactly as for the site; a refusal returns the reason in plain words ("step required for an active skill"). **(decided)**
-- **Every write replies with one status line (decided, like nutrition)**, e.g. *"Triplet coordination · step 3 · 20 min · coord ✓ today · review opens Dec 25"*.
-- **Shorthand in tool descriptions (decided):** real examples; Claude matches skill and step names loosely (by name, step number or step title) and asks when ambiguous. No numbers other than minutes: no BPM, no ratings (same as v1).
+- **Every write replies with one status line (decided, like nutrition)**, e.g. *"Triplet coordination · step 3 · coord ✓ today · review opens Dec 25"*.
+- **Shorthand in tool descriptions (decided):** real examples; Claude matches skill and step names loosely (by name, step number or step title) and asks when ambiguous. No numbers: no minutes (removed in the redesign), no BPM, no ratings.
 
 ### Calls for the builder
 
@@ -319,6 +319,17 @@ npx supabase functions deploy mcp --remote=pnsgmaraqepkoizpsaeg --no-verify-jwt 
 
 No new secrets either: the connector already has `CONNECTOR_SECRET` and `OWNER_ID`.
 
+### Deploy (redesign, not run yet)
+
+Back to back, in this order. Between steps 1 and 2 chat logging fails (the old function still sends minutes); the old site fails the same way until step 3.
+
+```
+npx supabase db push --remote --yes                     # migration 0013: drops drums.sessions.minutes (deletes stored durations for good)
+npx supabase functions deploy mcp --remote=pnsgmaraqepkoizpsaeg --no-verify-jwt --yes
+npm --prefix web run build
+npx wrangler pages deploy web/dist --project-name amiraharon-hub --branch main
+```
+
 ### What wasn't tested
 
 - The drums screens on the real iPhone home-screen app (only tested locally in jsdom, and by the user in a desktop browser).
@@ -329,7 +340,7 @@ No new secrets either: the connector already has `CONNECTOR_SECRET` and `OWNER_I
 ### Small known issues (deferred)
 
 - Chat accepts a future date for a session.
-- Chat refuses `step: "step 3"` (it wants `3` or words from the title) and minutes sent as text.
+- Chat refuses `step: "step 3"` (it wants `3` or words from the title). (Minutes are gone since the redesign; a stray minutes argument is ignored.)
 - If building the reply line fails, chat reports an error although the session was saved; check before logging again.
 - Skill names are unique only case-sensitively, so two skills can differ by capitals and then be ambiguous in chat.
 - `add_skill` saves in two writes; if undoing a failed one also fails, a skill without steps is left behind.
