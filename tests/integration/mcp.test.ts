@@ -1,5 +1,6 @@
 // Requires: npx supabase start (seeded) + npm run functions:serve
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -124,8 +125,20 @@ describe("mcp connector", () => {
   });
 });
 
-// Runs against the drums seed; `npx supabase db reset` first. The last test runs a review, so order matters.
+// Each run starts from a fresh drums seed: the owner's drums rows are cleared and
+// supabase/seed_drums.sql is loaded again. The last test runs a review, so order matters.
+const DRUMS_SEED = readFileSync(new URL("../../supabase/seed_drums.sql", import.meta.url), "utf8");
+
 describe("mcp drums tools", () => {
+  beforeAll(() => {
+    // Children before parents: a step with sessions can't be deleted.
+    sql(`begin;
+      ${["song_skills", "songs", "sessions", "cycle_skills", "cycles", "skill_steps", "skills"]
+        .map((t) => `delete from drums.${t} where user_id = '${OWNER_ID}';`).join("\n")}
+      ${DRUMS_SEED}
+      commit;`);
+  });
+
   it("get_drums returns the seeded active skills with step ids", async () => {
     const d = await drums();
     expect(d.active).toHaveLength(4);
