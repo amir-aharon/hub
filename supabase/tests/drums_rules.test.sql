@@ -38,40 +38,40 @@ where c.user_id = :u and s.user_id = :u and s.name in ('tech_a', 'coord_a', 'coo
 
 -- Sessions on active skills
 select throws_ok(
-  format('insert into drums.sessions (user_id, played_on, skill_id, step_id, minutes) values (%L, %L, %s, null, 20)',
+  format('insert into drums.sessions (user_id, played_on, skill_id, step_id) values (%L, %L, %s, null)',
          :u, core.local_today(:u), pg_temp.sid('coord_a')),
   'P0001', 'drums: step required for an active skill', 'active skill session needs a step');
 
 select throws_ok(
-  format('insert into drums.sessions (user_id, played_on, skill_id, step_id, minutes) values (%L, %L, %s, %s, 20)',
+  format('insert into drums.sessions (user_id, played_on, skill_id, step_id) values (%L, %L, %s, %s)',
          :u, core.local_today(:u), pg_temp.sid('coord_a'), pg_temp.step('tech_a', 1)),
   'P0001', 'drums: step belongs to another skill', 'step from another skill is rejected');
 
 select lives_ok(
-  format('insert into drums.sessions (user_id, played_on, skill_id, step_id, minutes) values (%L, %L, %s, %s, 20)',
+  format('insert into drums.sessions (user_id, played_on, skill_id, step_id) values (%L, %L, %s, %s)',
          :u, core.local_today(:u) - 2, pg_temp.sid('tech_a'), pg_temp.step('tech_a', 1)),
   'active skill session with its own step is accepted');
 
 -- Exploring opens only when every cycle skill of the category is done (Review Focus 2)
 select throws_like(
-  format('insert into drums.sessions (user_id, played_on, skill_id, step_id, minutes) values (%L, %L, %s, null, 15)',
+  format('insert into drums.sessions (user_id, played_on, skill_id, step_id) values (%L, %L, %s, null)',
          :u, core.local_today(:u), pg_temp.sid('back_c')),
   '%not active or exploring%', 'backlog skill refused while its category is locked');
 
 select drums.mark_done(pg_temp.sid('coord_a'));
 select throws_like(
-  format('insert into drums.sessions (user_id, played_on, skill_id, step_id, minutes) values (%L, %L, %s, null, 15)',
+  format('insert into drums.sessions (user_id, played_on, skill_id, step_id) values (%L, %L, %s, null)',
          :u, core.local_today(:u), pg_temp.sid('back_c')),
   '%not active or exploring%', 'still refused with one of two coordination skills done');
 
 select drums.mark_done(pg_temp.sid('coord_b'));
 select lives_ok(
-  format('insert into drums.sessions (user_id, played_on, skill_id, step_id, minutes) values (%L, %L, %s, null, 15)',
+  format('insert into drums.sessions (user_id, played_on, skill_id, step_id) values (%L, %L, %s, null)',
          :u, core.local_today(:u), pg_temp.sid('back_c')),
   'exploring opens when every coordination skill is done (no step needed)');
 
 select throws_like(
-  format('insert into drums.sessions (user_id, played_on, skill_id, step_id, minutes) values (%L, %L, %s, null, 15)',
+  format('insert into drums.sessions (user_id, played_on, skill_id, step_id) values (%L, %L, %s, null)',
          :u, core.local_today(:u), pg_temp.sid('passed_c')),
   '%not active or exploring%', 'passed_on skill cannot be logged while exploring');
 
@@ -138,11 +138,11 @@ select is((select state from drums.skills where id = pg_temp.sid('back_c')), 'in
 
 -- Logging a pre-review date after the review (Review Focus 1)
 select lives_ok(
-  format('insert into drums.sessions (user_id, played_on, skill_id, step_id, minutes) values (%L, %L, %s, %s, 20)',
+  format('insert into drums.sessions (user_id, played_on, skill_id, step_id) values (%L, %L, %s, %s)',
          :u, core.local_today(:u) - 1, pg_temp.sid('time_a'), pg_temp.step('time_a', 1)),
   'session after review for a pre-review date is accepted');
 select lives_ok(
-  format('update drums.sessions set minutes = 25, played_on = played_on - 1 where skill_id = %s', pg_temp.sid('tech_a')),
+  format('update drums.sessions set played_on = played_on - 1 where skill_id = %s', pg_temp.sid('tech_a')),
   'an older session can still be edited and re-dated within its cycle');
 
 -- undo_done
@@ -183,8 +183,8 @@ values (:u3, date_trunc('month', core.local_today(:u3))::date, core.local_today(
 insert into drums.cycle_skills (user_id, cycle_id, skill_id)
 select :u3, c.id, s.id from drums.cycles c, drums.skills s
 where c.user_id = :u3 and s.user_id = :u3 and s.name in ('f_t', 'f_c', 'f_f');
-insert into drums.sessions (user_id, played_on, skill_id, step_id, minutes)
-select :u3, core.local_today(:u3), s.id, st.id, 20
+insert into drums.sessions (user_id, played_on, skill_id, step_id)
+select :u3, core.local_today(:u3), s.id, st.id
 from drums.skills s join drums.skill_steps st on st.skill_id = s.id and st.position = 2
 where s.user_id = :u3 and s.name = 'f_t';
 select drums.mark_done((select id from drums.skills where user_id = :u3 and name = 'f_t'));

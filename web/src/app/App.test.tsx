@@ -74,8 +74,7 @@ describe('App', () => {
       localStorage.setItem('hub.lastModule', 'drums')
       renderApp('/')
       expect(await screen.findByText('drums screen')).toBeInTheDocument()
-      expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument()
-      expect(screen.getByRole('link', { name: 'Year' })).toBeInTheDocument()
+      expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Today', 'Songs', 'Year', 'Skills'])
     })
 
     it('/progress redirects to /nutrition/progress', async () => {

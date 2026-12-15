@@ -61,20 +61,20 @@ describe("matchStep", () => {
 
 describe("formatDrumsStatus", () => {
   const base: Parameters<typeof formatDrumsStatus>[0] = {
-    skill: "Triplet coordination", stepPosition: 3, minutes: 20, playedOn: "2026-12-14", today: "2026-12-14",
+    skill: "Triplet coordination", stepPosition: 3, playedOn: "2026-12-14", today: "2026-12-14",
     hitsToday: ["coordination"], review: { due: false, dueOn: "2026-12-25" },
   };
   it("formats today's line", () => {
-    expect(formatDrumsStatus(base)).toBe("Triplet coordination · step 3 · 20 min · coord ✓ today · review opens Dec 25");
+    expect(formatDrumsStatus(base)).toBe("Triplet coordination · step 3 · coord ✓ today · review opens Dec 25");
   });
   it("adds the date for a past day", () => {
-    expect(formatDrumsStatus({ ...base, playedOn: "2026-12-11" })).toContain("20 min · for Dec 11 · ");
+    expect(formatDrumsStatus({ ...base, playedOn: "2026-12-11" })).toContain("step 3 · for Dec 11 · ");
   });
   it("covers no cycle, a due review, no step and no hits", () => {
     expect(formatDrumsStatus({ ...base, review: null })).toMatch(/pick your first skills in the site$/);
     expect(formatDrumsStatus({ ...base, review: { due: true, dueOn: "2026-12-25" } })).toMatch(/review is due$/);
     expect(formatDrumsStatus({ ...base, stepPosition: null, hitsToday: [] }))
-      .toBe("Triplet coordination · no step · 20 min · review opens Dec 25");
+      .toBe("Triplet coordination · no step · review opens Dec 25");
   });
   it("lists today's categories in a fixed order", () => {
     expect(formatDrumsStatus({ ...base, hitsToday: ["time_feel", "technique"] })).toContain("tech time ✓ today");

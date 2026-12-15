@@ -17,7 +17,7 @@ const sql = (q: string) =>
     { input: q, encoding: "utf8" }).trim();
 const sessionCount = () => Number(sql(`select count(*) from drums.sessions where user_id = '${OWNER_ID}'`));
 const drums = async () => JSON.parse(text(await call("get_drums")));
-type Entry = { name: string; steps: { id: number; position: number; title: string }[]; recent: { id: number; minutes: number; played_on: string }[] };
+type Entry = { name: string; steps: { id: number; position: number; title: string }[]; recent: { id: number; note: string | null; played_on: string }[] };
 const activeSkill = async (name: string): Promise<Entry> => (await drums()).active.find((a: Entry) => a.name === name);
 const sessionId = (r: R) => Number(text(r).match(/session (\d+)/)![1]);
 
@@ -137,9 +137,9 @@ describe("mcp drums tools", () => {
   it("log_session logs on the owner's local day and replies with the status line", async () => {
     await call("set_setting", { key: "timezone", value: "Pacific/Kiritimati" });
     const expected = new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Kiritimati" }).format(new Date());
-    const r = await call("log_session", { skill: "triplet", step: 3, minutes: 20 });
+    const r = await call("log_session", { skill: "triplet", step: 3 });
     expect(r.isError).toBeFalsy();
-    expect(text(r)).toContain("Triplet coordination · step 3 · 20 min");
+    expect(text(r)).toContain("Triplet coordination · step 3 · ");
     expect(text(r)).toContain("coord ✓ today");
     const logged = (await activeSkill("Triplet coordination")).recent.find((x) => x.id === sessionId(r));
     expect((await drums()).today).toBe(expected);
@@ -149,7 +149,7 @@ describe("mcp drums tools", () => {
 
   it("log_session asks for the step of an active skill and logs nothing", async () => {
     const before = sessionCount();
-    const r = await call("log_session", { skill: "triplet", minutes: 20 });
+    const r = await call("log_session", { skill: "triplet" });
     expect(r.isError).toBe(true);
     expect(text(r)).toContain("Which step of Triplet coordination? 1 snare triplets");
     expect(sessionCount()).toBe(before);
@@ -157,23 +157,23 @@ describe("mcp drums tools", () => {
 
   it("log_session with an ambiguous name logs nothing", async () => {
     const before = sessionCount();
-    const r = await call("log_session", { skill: "rl", step: 1, minutes: 10 });
+    const r = await call("log_session", { skill: "rl", step: 1 });
     expect(r.isError).toBe(true);
     expect(text(r)).toContain("matches several");
     expect(sessionCount()).toBe(before);
   });
 
   it("log_session explores a backlog technique skill without a step", async () => {
-    const r = await call("log_session", { skill: "RLRK fills", minutes: 10 });
+    const r = await call("log_session", { skill: "RLRK fills" });
     expect(r.isError).toBeFalsy();
-    expect(text(r)).toContain("RLRK fills · no step · 10 min");
+    expect(text(r)).toContain("RLRK fills · no step · ");
   });
 
-  it("update_session changes minutes; delete_session removes it", async () => {
-    const id = sessionId(await call("log_session", { skill: "shuffle", step: 1, minutes: 20 }));
-    const u = await call("update_session", { id, minutes: 30 });
-    expect(text(u)).toContain("Half-time shuffle · step 1 · 30 min");
-    expect((await activeSkill("Half-time shuffle")).recent.find((x) => x.id === id)?.minutes).toBe(30);
+  it("update_session changes the note; delete_session removes it", async () => {
+    const id = sessionId(await call("log_session", { skill: "shuffle", step: 1 }));
+    const u = await call("update_session", { id, note: "felt steady" });
+    expect(text(u)).toContain("Half-time shuffle · step 1 · ");
+    expect((await activeSkill("Half-time shuffle")).recent.find((x) => x.id === id)?.note).toBe("felt steady");
     const before = sessionCount();
     expect((await call("delete_session", { id })).isError).toBeFalsy();
     expect(sessionCount()).toBe(before - 1);
@@ -231,13 +231,13 @@ describe("mcp drums tools", () => {
     const d = await drums();
     expect(d.active.map((a: Entry) => a.name)).not.toContain("RLKK linear");
     const yesterday = new Date(Date.parse(d.today + "T00:00:00Z") - 86400000).toISOString().slice(0, 10);
-    const r = await call("log_session", { skill: "RLKK", step: 1, minutes: 10, date: yesterday });
-    expect(text(r)).toContain("RLKK linear · step 1 · 10 min · for ");
+    const r = await call("log_session", { skill: "RLKK", step: 1, date: yesterday });
+    expect(text(r)).toContain("RLKK linear · step 1 · for ");
     expect(r.isError).toBeFalsy();
 
     // An exact name from that day beats a loose match among this month's skills.
     sql(`update drums.skills set name = 'Triplet' where user_id = '${OWNER_ID}' and name = 'RLKK linear'`);
-    const exact = await call("log_session", { skill: "triplet", step: 1, minutes: 5, date: yesterday });
-    expect(text(exact)).toContain("Triplet · step 1 · 5 min · for ");
+    const exact = await call("log_session", { skill: "triplet", step: 1, date: yesterday });
+    expect(text(exact)).toContain("Triplet · step 1 · for ");
   });
 });

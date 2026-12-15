@@ -33,8 +33,8 @@ select is((select month_n from drums.active_skills where skill_id = pg_temp.sid(
 select is((select month_n from drums.active_skills where skill_id = pg_temp.sid('Y')), 1, 'month_n restarts after a gap');
 
 -- category_days (Review Focus 4: the user's local today, not the server's)
-insert into drums.sessions (user_id, played_on, skill_id, step_id, minutes)
-values (:u, core.local_today(:u) - 1, pg_temp.sid('X'), (select id from drums.skill_steps where skill_id = pg_temp.sid('X')), 20);
+insert into drums.sessions (user_id, played_on, skill_id, step_id)
+values (:u, core.local_today(:u) - 1, pg_temp.sid('X'), (select id from drums.skill_steps where skill_id = pg_temp.sid('X')));
 select is((select hit from drums.category_days where user_id = :u and day = core.local_today(:u) - 1 and category = 'technique'), true,
   'category_days marks the session''s category');
 select is((select hit from drums.category_days where user_id = :u and day = core.local_today(:u) - 1 and category = 'coordination'), false,
@@ -47,7 +47,7 @@ select is((select count(*)::int from drums.practice_days where user_id = :u), 36
 update drums.skills set state = 'done', done_on = core.local_today(:u) where id = pg_temp.sid('X');
 update drums.cycle_skills set outcome = 'done' where skill_id = pg_temp.sid('X')
   and cycle_id = (select id from drums.cycles where user_id = :u and reviewed_on is null);
-insert into drums.sessions (user_id, played_on, skill_id, minutes) values (:u, core.local_today(:u), pg_temp.sid('W'), 10);
+insert into drums.sessions (user_id, played_on, skill_id) values (:u, core.local_today(:u), pg_temp.sid('W'));
 select is((select explored_count from drums.pool where skill_id = pg_temp.sid('W')), 1, 'pool.explored_count counts exploring sessions');
 select is((select explored_count from drums.pool where skill_id = pg_temp.sid('X')), 0, 'pool.explored_count ignores active sessions');
 select is((select category_exploring from drums.active_skills where skill_id = pg_temp.sid('X')), true, 'active_skills flags the exploring category');
