@@ -146,7 +146,17 @@ function Day({ today, date }: { today: string; date: string }) {
   }
   const closeSheet = () => setSheet((s) => ({ ...s, open: false }))
 
-  const add = async (items: AddItems): Promise<boolean> => {
+  // Parts of the open sheet's draft already in the database (a write can fail half way), so a
+  // retry sends only what's missing instead of adding the products twice.
+  const saved = useRef<{ n: number; products: Set<string>; meal: boolean }>({ n: -1, products: new Set(), meal: false })
+  const add = async (all: AddItems): Promise<boolean> => {
+    if (saved.current.n !== sheet.n) saved.current = { n: sheet.n, products: new Set(), meal: false }
+    const done = saved.current
+    const key = (id: number, count: number) => `${id}:${count}`
+    const items: AddItems = {
+      products: all.products.filter(({ product, count }) => !done.products.has(key(product.id, count))),
+      meal: done.meal ? null : all.meal,
+    }
     let delta = ZERO
     for (const { product, count } of items.products) {
       const k = (num(product.kcal_per_serving) ?? 0) * count
@@ -157,8 +167,14 @@ function Day({ today, date }: { today: string; date: string }) {
     const d = sheet.date
     // The sheet stays up until the write lands, so a failure never loses what was typed.
     const ok = await write(d, delta, async () => {
-      for (const { product, count } of items.products) await addProduct(d, product.id, count)
-      if (meal) await addMeal(d, meal)
+      for (const { product, count } of items.products) {
+        await addProduct(d, product.id, count)
+        done.products.add(key(product.id, count))
+      }
+      if (meal) {
+        await addMeal(d, meal)
+        done.meal = true
+      }
     })
     if (ok) closeSheet()
     return ok
@@ -206,6 +222,9 @@ function Day({ today, date }: { today: string; date: string }) {
     })
     const removed = holder.e
     if (!ok || !removed) {
+      // A failed delete that beat the collapse timer: the row must not start collapsing now.
+      clearTimeout(leaveTimers.current.get(e.id))
+      leaveTimers.current.delete(e.id)
       // Bring the row back under a new key (the collapsed SwipeRow never resets).
       setGone((s) => {
         const n = new Set(s)
@@ -226,19 +245,19 @@ function Day({ today, date }: { today: string; date: string }) {
   }
 
   // Delete from the sheet: the write runs at once; the row collapses once the sheet is down.
-  const leaveTimers = useRef(new Set<ReturnType<typeof setTimeout>>())
+  const leaveTimers = useRef(new Map<number, ReturnType<typeof setTimeout>>())
   useEffect(() => {
     const timers = leaveTimers.current
-    return () => timers.forEach(clearTimeout)
+    return () => timers.forEach((t) => clearTimeout(t))
   }, [])
   const deleteFromSheet = (e: FoodEntry) => {
     closeSheet()
     if (!actionable(e)) return
     const t = setTimeout(() => {
-      leaveTimers.current.delete(t)
+      leaveTimers.current.delete(e.id)
       setLeaving((s) => new Set(s).add(e.id))
     }, reduced ? 0 : 200)
-    leaveTimers.current.add(t)
+    leaveTimers.current.set(e.id, t)
     void remove(e, false)
   }
 

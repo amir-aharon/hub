@@ -3,7 +3,7 @@
 // the chart moves the ring and the plan tick to that day; letting go springs back to today.
 // Every number comes from the views (progress, weight_daily, pace_line, warnings); the scrub
 // only reads past rows.
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useReducedMotion } from 'motion/react'
 import { Link } from 'react-router-dom'
 import { addDays, dayIndex, num, shortDate } from '../../../lib/format'
@@ -245,9 +245,12 @@ function CutView({
     pct: kgShown === null ? '' : `${Math.round(fracOf(kgShown) * 100)}% of the way to ${plain(cut.goal)}`,
   }
 
+  const modeTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(modeTimer.current), [])
   const openToGoal = () => {
     if (!wide) chartRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'end' })
-    window.setTimeout(() => setMode(1), reduced || wide ? 0 : 250)
+    window.clearTimeout(modeTimer.current)
+    modeTimer.current = window.setTimeout(() => setMode(1), reduced || wide ? 0 : 250)
   }
 
   // Plan ETA (shown with an off-pace ETA): when the pace line reaches the goal.

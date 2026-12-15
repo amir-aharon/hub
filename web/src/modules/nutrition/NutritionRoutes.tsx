@@ -5,7 +5,7 @@ import { DayView } from './day/DayView'
 import { Progress } from './progress/Progress'
 import Plan, { PlanList } from './plan/Plan'
 
-const DAY = /^day\/([^/]+)$/
+const DAY = /^day\/(\d{4}-\d{2}-\d{2})$/
 
 /**
  * One component for every nutrition page, so nothing remounts when the route changes:
