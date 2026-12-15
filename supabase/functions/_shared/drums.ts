@@ -62,13 +62,12 @@ export const shortDate = (iso: string) => {
 export function formatDrumsStatus(i: {
   skill: string;
   stepPosition: number | null;
-  minutes: number;
   playedOn: string;
   today: string;
   hitsToday: Category[];
   review: { due: boolean; dueOn: string } | null;
 }): string {
-  const parts = [i.skill, i.stepPosition == null ? "no step" : `step ${i.stepPosition}`, `${i.minutes} min`];
+  const parts = [i.skill, i.stepPosition == null ? "no step" : `step ${i.stepPosition}`];
   if (i.playedOn !== i.today) parts.push(`for ${shortDate(i.playedOn)}`);
   const hit = SHORT.filter(([c]) => i.hitsToday.includes(c)).map(([, s]) => s);
   if (hit.length) parts.push(`${hit.join(" ")} ✓ today`);

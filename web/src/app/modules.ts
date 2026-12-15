@@ -23,10 +23,10 @@ export const MODULES: ModuleDef[] = [
     label: 'Drums',
     base: '/drums',
     tabs: [
-      { to: '/drums', label: 'Home', icon: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9Z' },
-      { to: '/drums/skills', label: 'Skills', icon: 'M4 6h16M4 12h16M4 18h10' },
-      { to: '/drums/songs', label: 'Songs', icon: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm11-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z' },
-      { to: '/drums/year', label: 'Year', icon: 'M4 5h16v15H4zM4 10h16M9 3v4m6-4v4' },
+      { to: '/drums', label: 'Today', iconInner: '<circle cx="14" cy="14" r="9.5"/><circle cx="14" cy="14" r="4.5"/>' },
+      { to: '/drums/songs', label: 'Songs', iconInner: '<path d="M11 20.5V7l12-2.5v13"/><circle cx="7.5" cy="20.5" r="3.5"/><circle cx="19.5" cy="17.5" r="3.5"/>' },
+      { to: '/drums/year', label: 'Year', iconInner: '<rect x="4.5" y="6" width="19" height="17.5" rx="3.5"/><path d="M4.5 12h19M10 3.5v4M18 3.5v4"/>' },
+      { to: '/drums/skills', label: 'Skills', iconInner: '<path d="M6 8h16M6 14h16M6 20h16"/>' },
     ],
   },
 ]

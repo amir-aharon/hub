@@ -1,14 +1,14 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import Home from './Home'
-import Skills from './Skills'
-import Songs from './Songs'
-import Year from './Year'
-import Review from './Review'
+import Today from './today/Today'
+import Skills from './skills/Skills'
+import Songs from './songs/Songs'
+import Year from './year/Year'
+import Review from './review/Review'
 
 export default function DrumsRoutes() {
   return (
     <Routes>
-      <Route index element={<Home />} />
+      <Route index element={<Today />} />
       <Route path="skills" element={<Skills />} />
       <Route path="songs" element={<Songs />} />
       <Route path="year" element={<Year />} />

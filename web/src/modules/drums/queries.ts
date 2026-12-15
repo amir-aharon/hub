@@ -1,7 +1,7 @@
 // Drums data: read hooks over the drums views, and writes. RLS scopes rows to the signed-in user.
 // Rules (what may be logged, the review) are enforced in the database; errors carry its message.
 import { core, drums } from '../../lib/supabase'
-import { check, useQuery } from '../../lib/query'
+import { check, fetchLocalToday, useQuery } from '../../lib/query'
 import type { Category, Outcome, SkillState } from './labels'
 
 // ---- row types ----
@@ -19,13 +19,12 @@ export type OpenCycle = {
 export type RecentSession = {
   id: number
   played_on: string
-  minutes: number
   note: string | null
   position: number | null
   title: string | null
 }
 
-export type ExploredSession = { id: number; played_on: string; minutes: number; skill_name: string }
+export type ExploredSession = { id: number; played_on: string; skill_name: string }
 
 export type ActiveSkill = {
   skill_id: number
@@ -87,7 +86,6 @@ export type DaySession = {
   played_on: string
   skill_id: number
   step_id: number | null
-  minutes: number
   note: string | null
   skill: { name: string; category: Category } | null
   step: { position: number; title: string } | null
@@ -101,20 +99,6 @@ export function useOpenCycle() {
 
 export function useActiveSkills() {
   return useQuery(async () => (check(await drums().from('active_skills').select('*')) ?? []) as ActiveSkill[])
-}
-
-/** The last `days` days (oldest first), all categories. */
-export function useCategoryDays(days: number) {
-  return useQuery(async () => {
-    const rows = check(await drums().from('category_days').select('day,category,hit').order('day', { ascending: false }).limit(days * 3))
-    return ((rows ?? []) as CategoryDay[]).reverse()
-  }, [days])
-}
-
-/** The last 365 days (oldest first), one row per day: played in any category. */
-export function usePracticeDays() {
-  return useQuery(async () =>
-    (check(await drums().from('practice_days').select('day,hit').order('day')) ?? []) as { day: string; hit: boolean }[])
 }
 
 export function usePool() {
@@ -149,11 +133,50 @@ export async function fetchSteps(skillId: number): Promise<Step[]> {
   return (rows ?? []) as Step[]
 }
 
+/** The latest sessions across all skills, newest first (Today's Recent list). */
+export function useRecent(limit = 5) {
+  return useQuery(async () => {
+    const rows = check(await drums().from('sessions')
+      .select('id,played_on,skill_id,step_id,note,skill:skills(name,category),step:skill_steps(position,title)')
+      .order('played_on', { ascending: false }).order('id', { ascending: false }).limit(limit))
+    return (rows ?? []) as unknown as DaySession[]
+  }, [limit])
+}
+
+/**
+ * The played days (hit only) per category from `from` to `to` (inclusive), oldest first.
+ * One request per category (at most 366 rows each), so a year never reaches the API's 1000-row limit.
+ */
+export function useCategoryDaysRange(from: string | null, to: string | null) {
+  return useQuery(async () => {
+    if (!from || !to) return [] as CategoryDay[]
+    const parts = await Promise.all(
+      (['technique', 'coordination', 'time_feel'] as const).map(async (category) =>
+        check(await drums().from('category_days').select('day,category,hit')
+          .eq('category', category).eq('hit', true).gte('day', from).lte('day', to).order('day')) ?? []),
+    )
+    return parts.flat() as CategoryDay[]
+  }, [from, to])
+}
+
+/** The user's local today, with the week start setting. */
+export function useToday() {
+  return useQuery(async () => {
+    const [today, weekStart] = await Promise.all([fetchLocalToday(), fetchWeekStartsOn()])
+    return { today, weekStart }
+  })
+}
+
+/** Re-inserts a deleted session (Undo). */
+export async function restoreSession(s: SessionInput): Promise<void> {
+  await logSession(s)
+}
+
 export function useSessionsOn(day: string | null) {
   return useQuery(async () => {
     if (!day) return [] as DaySession[]
     const rows = check(await drums().from('sessions')
-      .select('id,played_on,skill_id,step_id,minutes,note,skill:skills(name,category),step:skill_steps(position,title)')
+      .select('id,played_on,skill_id,step_id,note,skill:skills(name,category),step:skill_steps(position,title)')
       .eq('played_on', day).order('id'))
     return (rows ?? []) as unknown as DaySession[]
   }, [day])
@@ -168,17 +191,17 @@ export async function fetchWeekStartsOn(): Promise<number> {
 
 // ---- writes ----
 
-export type SessionInput = { skillId: number; stepId: number | null; playedOn: string; minutes: number; note: string | null }
+export type SessionInput = { skillId: number; stepId: number | null; playedOn: string; note: string | null }
 
 export async function logSession(s: SessionInput): Promise<void> {
   check(await drums().from('sessions').insert({
-    skill_id: s.skillId, step_id: s.stepId, played_on: s.playedOn, minutes: s.minutes, note: s.note || null,
+    skill_id: s.skillId, step_id: s.stepId, played_on: s.playedOn, note: s.note || null,
   }))
 }
 
 export async function updateSession(id: number, s: SessionInput): Promise<void> {
   check(await drums().from('sessions').update({
-    skill_id: s.skillId, step_id: s.stepId, played_on: s.playedOn, minutes: s.minutes, note: s.note || null,
+    skill_id: s.skillId, step_id: s.stepId, played_on: s.playedOn, note: s.note || null,
   }).eq('id', id))
 }
 

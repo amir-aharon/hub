@@ -24,14 +24,14 @@ const dateArg = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "use YYYY-MM-DD");
 const ref = z.union([z.string(), z.number()]);
 
 const DRUMS_SHORTHAND = `The user practises drums and logs right after a sitting, in their own shorthand, e.g.:
-- "triplets step 3, 20 min, solid by the end" → log_session (skill "triplets", step 3, 20 min, note "solid by the end")
-- "singles step 1 15 min, weak day" → log_session (going back to an earlier step is normal; don't comment on it)
-- "yesterday shuffle step 2 10 min" → log_session with date = yesterday
-- "explored RLRK fills 10 min" → log_session with no step (exploring a skill in a finished category)
-- "that was 30 min, not 20" → get_drums for the session id, then update_session
+- "triplets step 3, solid by the end" → log_session (skill "triplets", step 3, note "solid by the end")
+- "singles step 1, weak day" → log_session (going back to an earlier step is normal; don't comment on it)
+- "yesterday shuffle step 2" → log_session with date = yesterday
+- "explored RLRK fills" → log_session with no step (exploring a skill in a finished category)
+- "that was step 4, not 3" → get_drums for the session id, then update_session
 - "add to pool: 7/8 groove, time, steps: count it, ride only, full groove, with fills" → add_skill
 Call get_drums first when unsure of skill names, steps or session ids. Pass the user's words for skills and steps; the tools match them.
-Never invent BPM, ratings or scores: a session is skill · step · minutes · an optional note in the user's words.
+Never invent BPM, ratings or scores: a session is skill · step · an optional note. Drums does not track time: never ask how long in the user's words.
 Marking a skill done, the monthly review, picking skills, songs and passing on happen in the site, not here.`;
 
 type Db = { message: string; code?: string } | null;
@@ -102,7 +102,7 @@ async function loggableOn(day: string): Promise<Skill[]> {
   return pool.filter((_, i) => kinds[i] != null);
 }
 
-async function statusFor(s: { skill_id: number; step_id: number | null; minutes: number; played_on: string }) {
+async function statusFor(s: { skill_id: number; step_id: number | null; played_on: string }) {
   const [today, rev, skill, step] = await Promise.all([
     localToday(),
     review(),
@@ -117,7 +117,6 @@ async function statusFor(s: { skill_id: number; step_id: number | null; minutes:
   return formatDrumsStatus({
     skill: (skill as { name: string }).name,
     stepPosition: (step as { position: number } | null)?.position ?? null,
-    minutes: s.minutes,
     playedOn: s.played_on,
     today,
     hitsToday: hits.map((h) => h.category),
@@ -164,11 +163,10 @@ export function registerDrumsTools(server: McpServer) {
     inputSchema: {
       skill: ref,
       step: ref.optional(),
-      minutes: z.number().int().min(1).max(600),
       date: dateArg.optional(),
       note: z.string().optional(),
     },
-  }, guard(async ({ skill, step, minutes, date, note }) => {
+  }, guard(async ({ skill, step, date, note }) => {
     const d = await loadDrums();
     const candidates: Skill[] = [
       ...d.activeRows.map((a) => ({ id: a.skill_id, name: a.name, category: a.category, state: a.state })),
@@ -194,7 +192,6 @@ export function registerDrumsTools(server: McpServer) {
       user_id: OWNER_ID,
       skill_id: m.item.id,
       step_id: stepId,
-      minutes,
       played_on: date ?? d.today,
       note: note?.trim() || null,
     };
@@ -208,15 +205,14 @@ export function registerDrumsTools(server: McpServer) {
     inputSchema: {
       id: z.number().int(),
       step: ref.optional(),
-      minutes: z.number().int().min(1).max(600).optional(),
       date: dateArg.optional(),
       note: z.string().optional(),
     },
-  }, guard(async ({ id, step, minutes, date, note }) => {
+  }, guard(async ({ id, step, date, note }) => {
     const cur = must(
-      await drm().from("sessions").select("id,skill_id,step_id,minutes,played_on").eq("id", id)
+      await drm().from("sessions").select("id,skill_id,step_id,played_on").eq("id", id)
         .eq("user_id", OWNER_ID).maybeSingle(),
-    ) as { id: number; skill_id: number; step_id: number | null; minutes: number; played_on: string } | null;
+    ) as { id: number; skill_id: number; step_id: number | null; played_on: string } | null;
     if (!cur) return fail(`No session ${id}. Call get_drums for ids.`);
     const patch: Record<string, unknown> = {};
     if (step !== undefined) {
@@ -224,12 +220,11 @@ export function registerDrumsTools(server: McpServer) {
       if (!s.ok) return fail(`${s.error}. Nothing was changed.`);
       patch.step_id = s.step.id;
     }
-    if (minutes !== undefined) patch.minutes = minutes;
     if (date !== undefined) patch.played_on = date;
     if (note !== undefined) patch.note = note.trim() || null;
     if (Object.keys(patch).length === 0) return fail("Nothing to change.");
     const { data, error } = await drm().from("sessions").update(patch).eq("id", id).eq("user_id", OWNER_ID)
-      .select("skill_id,step_id,minutes,played_on").single();
+      .select("skill_id,step_id,played_on").single();
     if (error) return dbFail(error);
     return ok(`updated session ${id}.\n${await statusFor(data)}`);
   }));
